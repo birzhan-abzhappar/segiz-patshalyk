@@ -1,0 +1,1121 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Сегіз Патшалық — стратегиялық ойын</title>
+<meta name="theme-color" content="#120c07">
+<script src="vendor/firebase-app-compat.js"></script>
+<script src="vendor/firebase-database-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+:root{--bg:#1a120c;--panel:#2b1d12;--panel2:#3a2818;--line:#b8863b;--gold:#f6c944;--text:#f4e7c8;--muted:#b9a57c;--red:#e0584c;--green:#6fd06a;--blue:#6aa8ff}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font-family:"Courier New","DejaVu Sans Mono",Consolas,monospace;font-weight:700;
+  background-image:radial-gradient(#2e2015 2px,transparent 2px);background-size:12px 12px;min-height:100vh;padding-bottom:60px}
+button,input,select{font:inherit}
+.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:space-between;padding:10px 16px;background:#120c07;border-bottom:6px solid #000;box-shadow:0 6px 0 var(--line);position:sticky;top:0;z-index:20}
+.logo{font-size:24px;letter-spacing:2px;color:var(--gold);text-shadow:3px 3px 0 #000;text-transform:uppercase}
+.logo small{display:block;font-size:12px;color:var(--muted);letter-spacing:1px;text-shadow:none}
+.phase{color:var(--blue);text-transform:uppercase;font-size:15px}
+.tmr{font-size:30px;min-width:110px;text-align:center;padding:2px 10px;background:#000;color:var(--gold);border:4px solid var(--line);letter-spacing:2px}
+.tmr.low{color:var(--red);animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.35}}
+.ctop{gap:10px;padding:8px 12px}
+.ctop .tmr{font-size:22px;min-width:86px}
+.coins{font-size:22px;color:var(--gold)}
+.box{background:var(--panel);border:4px solid #000;box-shadow:inset 0 0 0 4px var(--line),6px 6px 0 #000;padding:18px}
+.box.center{max-width:640px;margin:40px auto;text-align:center}
+.box h2{margin:0 0 8px;font-size:20px;color:var(--gold);text-transform:uppercase;text-shadow:2px 2px 0 #000}
+.sub{color:var(--muted);font-size:14px;line-height:1.5}
+.small{font-size:12px;color:var(--muted);line-height:1.4}
+.gold{color:var(--gold)} .good{color:var(--green)} .bad{color:var(--red)} .big{font-size:20px}
+.mt{margin-top:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{font-size:14px;background:#c9922c;color:#1a120c;border:4px solid #000;padding:8px 12px;cursor:pointer;box-shadow:inset -4px -4px 0 #8a5d14,inset 4px 4px 0 #f6c944;text-transform:uppercase}
+.btn:hover{filter:brightness(1.1)} .btn:active{transform:translate(2px,2px)}
+.btn:disabled{filter:grayscale(1) brightness(.55);cursor:not-allowed}
+.btn.red{background:#b83a2e;box-shadow:inset -4px -4px 0 #7a2018,inset 4px 4px 0 #e8786c;color:#fff}
+.btn.green{background:#3c9a3c;box-shadow:inset -4px -4px 0 #25652a,inset 4px 4px 0 #7fe07a;color:#0e2410}
+.btn.blue{background:#3a6fc2;box-shadow:inset -4px -4px 0 #234a85,inset 4px 4px 0 #7fb0ff;color:#fff}
+.btn.dark{background:#4a3722;color:var(--text);box-shadow:inset -4px -4px 0 #2a1d10,inset 4px 4px 0 #6d5233}
+.btn.sm{padding:4px 8px;font-size:12px}
+.sel{background:#000;color:var(--gold);border:3px solid var(--line);padding:6px}
+.dot{display:inline-block;width:14px;height:14px;border:2px solid #000;vertical-align:-2px;margin-right:6px}
+canvas.isl{width:100%;display:block;image-rendering:pixelated}
+/* админ */
+.wrapA{padding:16px;max-width:1600px;margin:0 auto}
+.sea{background:#2f78bd;border:4px solid #000;box-shadow:6px 6px 0 #000;padding:14px;
+  background-image:linear-gradient(90deg,#3b8fd6 2px,transparent 2px),linear-gradient(#3b8fd6 2px,transparent 2px);background-size:24px 24px;animation:sea 4s linear infinite}
+@keyframes sea{to{background-position:24px 12px}}
+.grid8{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media(max-width:900px){.grid8{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.card{position:relative;cursor:pointer;text-align:center}
+.card:hover .cname{color:var(--gold)}
+.card .cname{background:#000c;display:inline-block;padding:3px 8px;font-size:15px;border:3px solid #000;margin-top:-6px}
+.card .cinfo{font-size:12px;color:var(--text);background:#0008;padding:2px 4px;margin-top:4px}
+.card.dead .cname{text-decoration:line-through;color:#999}
+.card.out{opacity:.5}
+.kick{position:absolute;top:4px;right:4px}
+.match{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--panel2);border:3px solid #000;padding:10px 12px;margin:8px 0;font-size:16px}
+.match .vs{color:var(--gold)} .match.done{opacity:.75}
+.side-list{font-size:14px;line-height:1.7}
+.champ{text-align:center}
+.champ .crown{font-size:56px;animation:bob 1s steps(2) infinite}
+@keyframes bob{50%{transform:translateY(-8px)}}
+.champ .cn{font-size:40px;text-shadow:4px 4px 0 #000;margin:8px 0}
+.champisl{max-width:520px;margin:0 auto}
+.detisl{max-width:560px;margin:0 auto}
+.tbl{border-collapse:collapse;width:100%}
+.tbl th,.tbl td{border:3px solid #000;padding:5px 6px;text-align:center;font-size:13px}
+.tbl th{background:#4a3722}
+.bf{width:100%;image-rendering:pixelated;border:4px solid #000;display:block}
+.res{margin-top:12px;padding:12px;background:#120c07;border:3px solid var(--line);line-height:1.7;font-size:14px}
+.res .big{font-size:22px;color:var(--gold)}
+.overlay{position:fixed;inset:0;background:#000c;z-index:50;overflow:auto;padding:16px;display:flex;align-items:flex-start;justify-content:center}
+.overlay .box{width:100%;max-width:620px;margin-top:20px}
+.overlay .box.wide{max-width:900px}
+/* капитан */
+.wrapC{padding:12px;max-width:760px;margin:0 auto}
+.islwrap{max-width:640px;margin:0 auto;background:#2f78bd;border:4px solid #000;box-shadow:6px 6px 0 #000;
+  background-image:linear-gradient(90deg,#3b8fd6 2px,transparent 2px),linear-gradient(#3b8fd6 2px,transparent 2px);background-size:24px 24px;cursor:crosshair}
+.statline{margin:10px 0;font-size:13px;background:#000;border:3px solid var(--line);padding:6px 8px}
+.tabs{display:flex;gap:6px;margin:10px 0 0}
+.tab{flex:1;background:#3a2818;color:var(--muted);border:4px solid #000;border-bottom:none;padding:10px 4px;cursor:pointer;font-size:13px;text-transform:uppercase}
+.tab.on{background:var(--panel);color:var(--gold)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.bc{background:var(--panel2);border:3px solid #000;padding:10px;display:flex;flex-direction:column;gap:8px}
+.bc.off{opacity:.6}
+.bh{display:flex;gap:8px;align-items:center}
+.bic{font-size:26px}
+.bh>div{flex:1}
+.cntb{background:#000;padding:2px 8px;color:var(--gold);font-size:15px}
+.banner{background:#120c07;border:4px solid var(--line);padding:12px;margin-bottom:10px;font-size:15px;text-align:center}
+.banner.good{border-color:var(--green)} .banner.bad{border-color:var(--red)}
+.claim{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:12px}
+.ccard{background:var(--panel2);border:4px solid #000;color:var(--text);padding:12px;cursor:pointer;font-size:15px}
+.ccard:disabled{opacity:.4;cursor:not-allowed}
+.ccard:not(:disabled):hover{border-color:var(--gold)}
+.nin{width:100%;background:#000;color:var(--text);border:3px solid var(--line);padding:10px;font-size:16px}
+.prob .qt{font-family:"Segoe UI","DejaVu Sans",Arial,sans-serif;font-size:26px;line-height:1.35;margin:16px 0 8px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.opt{font-family:"Segoe UI","DejaVu Sans",Arial,sans-serif;font-weight:700;font-size:20px;background:#120c07;color:var(--text);border:4px solid var(--line);padding:14px 8px;cursor:pointer}
+.opt:hover:not(:disabled){background:#3a2818}
+.opt.right{background:#1d5a22;border-color:var(--green)} .opt.wrong{background:#6a1c16;border-color:var(--red)}
+#pmsg{margin-top:12px;text-align:center}
+.tag{display:inline-block;padding:2px 8px;font-size:12px;border:3px solid #000;color:#111;text-transform:uppercase}
+.tag.int{background:#f6c944}.tag.der{background:#6fd06a}.tag.sys{background:#6aa8ff}.tag.area{background:#e88a2e}
+.tag.t1{background:#cfe9c9}.tag.t2{background:#f2d98a}.tag.t3{background:#f29a8a}
+#toasts{position:fixed;bottom:70px;left:50%;transform:translateX(-50%);z-index:80;display:flex;flex-direction:column;gap:6px;pointer-events:none}
+.toast{background:#000;border:3px solid var(--line);padding:8px 14px;font-size:14px;animation:tin .2s steps(3)}
+.toast.good{border-color:var(--green);color:var(--green)} .toast.bad{border-color:var(--red);color:var(--red)}
+@keyframes tin{from{transform:translateY(-10px);opacity:0}}
+.demobar{position:fixed;left:0;right:0;bottom:0;z-index:40;background:#000;border-top:4px solid var(--line);padding:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:center}
+@media(max-width:600px){.opts{grid-template-columns:1fr}.prob .qt{font-size:21px}.logo{font-size:18px}}
+.joinbox{display:flex;gap:18px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
+.qr{background:#fff;padding:10px;border:4px solid #000;min-width:200px;min-height:200px}
+.joinurl{font-size:22px;color:var(--gold);background:#000;padding:8px 12px;border:3px solid var(--line);word-break:break-all;margin:8px 0}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="modal"></div>
+<div id="toasts"></div>
+<div id="demobar"></div>
+<script>
+/* ===== ЕСЕП ГЕНЕРАТОРЫ ===== */
+const QG = (function(){
+  const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+  const pick=a=>a[Math.floor(Math.random()*a.length)];
+  const gcd=(a,b)=>{a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b];}return a||1;};
+  const F=(n,d=1)=>{if(d<0){n=-n;d=-d;}const g=gcd(n,d);return {n:n/g,d:d/g};};
+  const fs=f=>{const s=f.d===1?String(Math.abs(f.n)):Math.abs(f.n)+'/'+f.d;return (f.n<0?'−':'')+s;};
+  const fpy=f=>`Rational(${f.n},${f.d})`;
+  const SUP={'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
+  const SUB={'0':'₀','1':'₁','2':'₂','3':'₃','4':'₄','5':'₅','6':'₆','7':'₇','8':'₈','9':'₉'};
+  const sup=n=>String(n).split('').map(c=>SUP[c]||c).join('');
+  const sub=n=>String(n).split('').map(c=>SUB[c]||c).join('');
+  const pw=p=>p===0?'':p===1?'x':'x'+sup(p);
+  // [[coef,pow],...] -> "3x² − 2x + 5"
+  function poly(t){
+    let s='';
+    t.filter(([c])=>c!==0).forEach(([c,p],i)=>{
+      const a=Math.abs(c), body=(a===1&&p>0?'':a)+pw(p);
+      s+= i===0 ? (c<0?'−':'')+body : (c<0?' − ':' + ')+body;
+    });
+    return s||'0';
+  }
+  const pypoly=t=>t.map(([c,p])=>`(${c})*x**${p}`).join('+')||'0';
+  const sgn=(c,first)=>first?(c<0?'−':''):(c<0?' − ':' + ');
+  const lin=(a,b,c)=>`${sgn(a,true)}${Math.abs(a)===1?'':Math.abs(a)}x${sgn(b,false)}${Math.abs(b)===1?'':Math.abs(b)}y = ${c<0?'−'+(-c):c}`;
+  const pair=(x,y)=>`(${x<0?'−'+(-x):x}; ${y<0?'−'+(-y):y})`;
+
+  // Нұсқаларды құрастыру
+  function optsFrac(ans,wrongs){
+    const key=f=>f.n+'/'+f.d, seen=new Set([key(ans)]), out=[];
+    for(const w of wrongs){ if(out.length>=3)break; if(!w||!isFinite(w.n)||!isFinite(w.d))continue; const k=key(w); if(!seen.has(k)){seen.add(k);out.push(w);} }
+    let s=1; while(out.length<3){ const w=F(ans.n+s*ans.d*(s%2?1:-1)*Math.ceil(s/2),ans.d); const k=key(w); if(!seen.has(k)){seen.add(k);out.push(w);} s++; }
+    return {a:fs(ans), opts:[fs(ans),...out.map(fs)]};
+  }
+  function optsStr(ans,wrongs){
+    const out=[...new Set(wrongs.filter(w=>w!==ans))].slice(0,3);
+    return {a:ans, opts:[ans,...out]};
+  }
+
+  /* ---------- ИНТЕГРАЛ ---------- */
+  const INT=[
+    ()=>{ const k=ri(2,6), c=ri(1,6), q=ri(1,4);
+      const ans=F(k*q*q+2*c*q,2);
+      return {q:`∫${sub(0)}${sup(q)} (${poly([[k,1],[c,0]])}) dx = ?`, ...optsFrac(ans,[F(k*q*q+c*q),F(k*q+c*q),F(k*q*q,2),F(k+c)]),
+        v:{e:`integrate(${pypoly([[k,1],[c,0]])},(x,0,${q}))`,a:fpy(ans)}}; },
+    ()=>{ const a=ri(1,3), b=pick([0,2,4,-2]), p=pick([0,1]), q=p+ri(1,2)+1;
+      const ans=F(2*a*(q**3-p**3)+3*b*(q*q-p*p),6);
+      return {q:`∫${sub(p)}${sup(q)} (${poly([[a,2],[b,1]])}) dx = ?`, ...optsFrac(ans,[F(a*(q**3-p**3)+b*(q*q-p*p)),F(2*a*(q-p)+0),F(2*a*q**3+3*b*q*q,6),F(a*(q**3-p**3),3)]),
+        v:{e:`integrate(${pypoly([[a,2],[b,1]])},(x,${p},${q}))`,a:fpy(ans)}}; },
+    ()=>{ const t=ri(0,4), k=ri(2,5);
+      if(t===0) return {q:`∫${sub(0)}^π ${k}·sin x dx = ?`, ...optsFrac(F(2*k),[F(k),F(0),F(-2*k)]), v:{e:`integrate(${k}*sin(x),(x,0,pi))`,a:`${2*k}`}};
+      if(t===1) return {q:`∫${sub(0)}^(π/2) ${k}·cos x dx = ?`, ...optsFrac(F(k),[F(0),F(2*k),F(-k)]), v:{e:`integrate(${k}*cos(x),(x,0,pi/2))`,a:`${k}`}};
+      if(t===2) return {q:`∫${sub(1)}^e (${k}/x) dx = ?`, ...optsFrac(F(k),[F(k*k),F(0),F(-k)]), v:{e:`integrate(${k}/x,(x,1,E))`,a:`${k}`}};
+      if(t===3) return {q:`∫${sub(0)}${sup(1)} ${k}eˣ dx = ?`, ...optsStr(`${k}(e − 1)`,[`${k}e`,`${k}(e + 1)`,`e − ${k}`]), v:{e:`integrate(${k}*exp(x),(x,0,1))`,a:`${k}*(E-1)`}};
+      const a=pick([1,2,4]), b=pick([2,4,6]), q=2; const ans=F(a*q**4*2+b*q*q*4,8);
+      return {q:`∫${sub(0)}${sup(q)} (${poly([[a,3],[b,1]])}) dx = ?`, ...optsFrac(ans,[F(a*q**4+b*q*q),F(a*q**4,4),F(3*a*q*q+b)]), v:{e:`integrate(${pypoly([[a,3],[b,1]])},(x,0,${q}))`,a:fpy(ans)}}; }
+  ];
+
+  /* ---------- ТУЫНДЫ ---------- */
+  const DER=[
+    ()=>{ const a=ri(1,5), b=ri(-6,6), c=ri(1,9), x0=pick([-3,-2,-1,1,2,3]);
+      const ans=F(2*a*x0+b);
+      return {q:`f(x) = ${poly([[a,2],[b,1],[c,0]])}.   f′(${x0<0?'−'+(-x0):x0}) = ?`, ...optsFrac(ans,[F(a*x0+b),F(2*a*x0),F(a*x0*x0+b*x0+c),F(2*a*x0-b)]),
+        v:{e:`diff(${pypoly([[a,2],[b,1],[c,0]])},x).subs(x,${x0})`,a:fpy(ans)}}; },
+    ()=>{ if(Math.random()<.5){ const a=ri(1,3), b=ri(-3,3), c=ri(-5,5), x0=pick([-2,-1,1,2]);
+        const ans=F(3*a*x0*x0+2*b*x0+c);
+        return {q:`f(x) = ${poly([[a,3],[b,2],[c,1]])}.   f′(${x0<0?'−'+(-x0):x0}) = ?`, ...optsFrac(ans,[F(a*x0*x0+b*x0+c),F(a*x0**3+b*x0*x0+c*x0),F(3*a*x0*x0+b*x0+c),F(3*a*x0+2*b+c)]),
+          v:{e:`diff(${pypoly([[a,3],[b,2],[c,1]])},x).subs(x,${x0})`,a:fpy(ans)}}; }
+      const a=ri(2,4), b=ri(1,3), x0=pick([0,1]);
+      const ans=F(3*a*(a*x0+b)**2);
+      return {q:`f(x) = (${a}x + ${b})³.   f′(${x0}) = ?`, ...optsFrac(ans,[F(3*(a*x0+b)**2),F((a*x0+b)**3),F(3*a*(a*x0+b)),F(a*(a*x0+b)**2)]),
+        v:{e:`diff((${a}*x+${b})**3,x).subs(x,${x0})`,a:fpy(ans)}}; },
+    ()=>{ const t=ri(0,2), k=ri(1,3);
+      if(t===0){ const ans=F(2*k**3);
+        return {q:`f(x) = ${poly([[1,3],[-3*k*k,1]])} функциясының локал максимум мәнін тап.`, ...optsFrac(ans,[F(-2*k**3),F(-k),F(k**3),F(4*k**3)]),
+          v:{e:`maximum(${pypoly([[1,3],[-3*k*k,1]])},x,Interval(-${k+1},0))`,a:fpy(ans)}}; }
+      if(t===1){ const ans=F(-(k**4));
+        return {q:`f(x) = ${poly([[1,4],[-2*k*k,2]])} функциясының ең кіші мәнін тап.`, ...optsFrac(ans,[F(k**4),F(0),F(-k*k),F(-2*k**4)]),
+          v:{e:`minimum(${pypoly([[1,4],[-2*k*k,2]])},x,S.Reals)`,a:fpy(ans)}}; }
+      const m=ri(1,5); const ans=F(1,m);
+      return {q:`f(x) = x / (x + ${m}).   f′(0) = ?`, ...optsFrac(ans,[F(1,m*m),F(m),F(-1,m),F(0)]),
+        v:{e:`diff(x/(x+${m}),x).subs(x,0)`,a:fpy(ans)}}; }
+  ];
+
+  /* ---------- ТЕҢДЕУЛЕР ЖҮЙЕСІ ---------- */
+  const SYS=[
+    ()=>{ let x=ri(1,9), y=ri(1,9); if(x===y) x++;
+      const s=x+y, d=x-y;
+      return {q:`x + y = ${s},   x − y = ${d<0?'−'+(-d):d}.   (x; y) = ?`, ...optsStr(pair(x,y),[pair(y,x),pair(x+1,y-1),pair(s,d),pair(x-1,y+1)]),
+        v:{sys:`[x+y-(${s}), x-y-(${d})]`,sol:[[x,y]]}}; },
+    ()=>{ let x,y,a1,b1,a2,b2;
+      do{ x=ri(-4,6); y=ri(-4,6); a1=ri(1,5); b1=pick([-3,-2,-1,1,2,3]); a2=pick([-3,-2,-1,1,2,3,4]); b2=ri(1,5);}
+      while(a1*b2-a2*b1===0 || x===y || (x===0&&y===0));
+      const c1=a1*x+b1*y, c2=a2*x+b2*y;
+      return {q:`${lin(a1,b1,c1)},   ${lin(a2,b2,c2)}.   (x; y) = ?`, ...optsStr(pair(x,y),[pair(y,x),pair(-x,y),pair(x,-y),pair(x+1,y)]),
+        v:{sys:`[(${a1})*x+(${b1})*y-(${c1}), (${a2})*x+(${b2})*y-(${c2})]`,sol:[[x,y]]}}; },
+    ()=>{ let m=ri(1,6), n=ri(1,7); if(m===n) n=m+ri(1,3);
+      const s=m+n, p=m*n, both=`(${m}; ${n}) және (${n}; ${m})`;
+      const wr=[`(${m}; ${n}) ғана`,`(−${m}; −${n}) және (−${n}; −${m})`,`(${m+1}; ${n+1}) және (${n+1}; ${m+1})`];
+      if(Math.random()<.5) return {q:`x + y = ${s},   x·y = ${p}.   Барлық (x; y) шешімдерін тап.`, ...optsStr(both,wr),
+        v:{sys:`[x+y-${s}, x*y-${p}]`,sol:[[m,n],[n,m]]}};
+      return {q:`x² + y² = ${m*m+n*n},   x + y = ${s}.   Барлық (x; y) шешімдерін тап.`, ...optsStr(both,wr),
+        v:{sys:`[x**2+y**2-${m*m+n*n}, x+y-${s}]`,sol:[[m,n],[n,m]]}}; }
+  ];
+
+  /* ---------- ГЕОМЕТРИЯЛЫҚ АУДАН ---------- */
+  const AREA=[
+    ()=>{ const k=ri(1,6), q=ri(1,5); const ans=F(k*q*q,2);
+      return {q:`y = ${k===1?'':k}x,  x = ${q}  және Ox осімен шектелген фигураның ауданы?`, ...optsFrac(ans,[F(k*q*q),F(k*q,2),F(k*q),F(k*q*q,3)]),
+        v:{e:`integrate(${k}*x,(x,0,${q}))`,a:fpy(ans)}}; },
+    ()=>{ if(Math.random()<.5){ const a=ri(1,4), q=ri(1,4); const ans=F(a*q**3,3);
+        return {q:`y = ${a===1?'':a}x²,  x = 0,  x = ${q}  және Ox осімен шектелген фигураның ауданы?`, ...optsFrac(ans,[F(a*q**3),F(a*q*q,2),F(2*a*q),F(a*q**3,2)]),
+          v:{e:`integrate(${a}*x**2,(x,0,${q}))`,a:fpy(ans)}}; }
+      const c=ri(1,5), q=ri(1,3); const ans=F(q**3+3*c*q,3);
+      return {q:`y = x² + ${c},  x = 0,  x = ${q}  және Ox осімен шектелген фигураның ауданы?`, ...optsFrac(ans,[F(q**3,3),F(q**3+c*q),F(q*q+c*q),F(2*q+c)]),
+        v:{e:`integrate(x**2+${c},(x,0,${q}))`,a:fpy(ans)}}; },
+    ()=>{ const t=ri(0,2), k=ri(1,4);
+      if(t===0){ const ans=F(k**3,6);
+        return {q:`y = x²  және  y = ${k===1?'':k}x  сызықтарымен шектелген фигураның ауданы?`, ...optsFrac(ans,[F(k**3,2),F(k**3,3),F(k*k,2),F(k*k,6)]),
+          v:{e:`integrate(${k}*x-x**2,(x,0,${k}))`,a:fpy(ans)}}; }
+      if(t===1){ const ans=F(4*k**3,3);
+        return {q:`y = ${k*k} − x²  параболасы мен Ox осімен шектелген фигураның ауданы?`, ...optsFrac(ans,[F(2*k**3,3),F(2*k**3),F(k**3,3),F(4*k**3)]),
+          v:{e:`integrate(${k*k}-x**2,(x,-${k},${k}))`,a:fpy(ans)}}; }
+      const ans=F(4*k**3,3);
+      return {q:`y = x²  және  y = ${k*k}  сызықтарымен шектелген фигураның ауданы?`, ...optsFrac(ans,[F(2*k**3,3),F(k**3),F(8*k**3,3),F(4*k*k,3)]),
+        v:{e:`integrate(${k*k}-x**2,(x,-${k},${k}))`,a:fpy(ans)}}; }
+  ];
+
+  const BANK={int:INT,der:DER,sys:SYS,area:AREA};
+  const CATS={int:'Интеграл',der:'Туынды',sys:'Теңдеулер жүйесі',area:'Геометриялық аудан'};
+  function make(tier,cat){
+    cat=cat||pick(Object.keys(BANK));
+    const o=BANK[cat][tier-1]();
+    const opts=o.opts.slice(); for(let i=opts.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[opts[i],opts[j]]=[opts[j],opts[i]];}
+    return {c:cat,cn:CATS[cat],tier,q:o.q,a:o.a,opts,v:o.v};
+  }
+  return {make,CATS};
+})();
+
+
+/* ================= НЕГІЗГІ ДЕРЕКТЕР ================= */
+const NAMES  = ['Алтын Қамал','Қызыл Таулар','Көк Орман','Қара Батпақ','Күміс Көл','Ақ Дала','Темір Тау','Жасыл Алқап'];
+const COLORS = ['#f6c944','#e0584c','#3f86f0','#9a73d8','#c8d4e0','#f4f0e0','#e88a2e','#4cc24c'];
+const TIER_N = {1:'оңай',2:'орта',3:'қиын'};
+const REWARD = {1:15,2:25,3:40};
+const BUILD = {
+  wall:     {n:'Қабырға',       ic:'🧱', cost:15, tier:1, max:12, desc:'+5 қорғаныс'},
+  tower:    {n:'Мұнара',        ic:'🗼', cost:40, tier:2, max:4,  desc:'+12 қорғаныс'},
+  barracks: {n:'Казарма',       ic:'⛺', cost:30, tier:1, max:4,  desc:'+10 әскер орны'},
+  mine:     {n:'Алтын кеніші',  ic:'⛏', cost:45, tier:2, max:3,  desc:'әр 20 с сайын +8 💰'}
+};
+const KEEP_COST = {2:60,3:100};
+const UNITS = {
+  a:{n:'Садақшы',    ic:'🏹', cost:10, tier:1, give:2, pow:10, desc:'найзашыны жеңеді'},
+  s:{n:'Найзашы',    ic:'🔱', cost:10, tier:1, give:2, pow:10, desc:'атты әскерді жеңеді'},
+  c:{n:'Атты әскер', ic:'🐎', cost:20, tier:2, give:2, pow:16, desc:'садақшыны жеңеді'},
+  k:{n:'Катапульта', ic:'🪨', cost:30, tier:2, give:1, pow:6,  desc:'жау қорғанысын −12'}
+};
+const BEATS = {a:'s', s:'c', c:'a'}, BEATEN = {a:'c', s:'a', c:'s'};
+const PHASE_N = {lobby:'Күту', build:'Құрылыс', battle:'Шайқас', end:'Ойын бітті'};
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clone = o => JSON.parse(JSON.stringify(o));
+const shuffle = a => { a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+
+function freshTeam(i, keep){
+  return {i, name:keep?.name||NAMES[i], color:COLORS[i], captain:keep?.captain||null,
+    alive:true, out:false, coins:30, solved:0, wrong:0, keep:1, b:[], u:{a:0,s:0,c:0,k:0}};
+}
+const cnt = (T,t) => T.b.filter(x=>x.t===t).length;
+const unitTotal = T => T.u.a+T.u.s+T.u.c+T.u.k;
+const unitCap = T => 10 + 10*cnt(T,'barracks');
+const defRaw = T => 15*T.keep + 5*cnt(T,'wall') + 12*cnt(T,'tower');
+
+/* Күш есебі: T-ның O-ға қарсы күші */
+function power(T,O){
+  const tot=O.u.a+O.u.s+O.u.c, sh=k=>tot?O.u[k]/tot:0;
+  const parts={};
+  ['a','s','c'].forEach(k=>{ parts[k]=T.u[k]*UNITS[k].pow*(1+.4*sh(BEATS[k])-.4*sh(BEATEN[k])); });
+  parts.k=T.u.k*UNITS.k.pow;
+  const army=parts.a+parts.s+parts.c+parts.k;
+  const raw=defRaw(T), siege=O.u.k*12, def=Math.max(0,raw-siege);
+  return {parts,army,raw,siege,def,total:army+def};
+}
+
+/* ================= ДЫБЫС ================= */
+let AC=null;
+function beep(kind){
+  try{
+    AC = AC || new (window.AudioContext||window.webkitAudioContext)();
+    const seq = {end:[[880,.15],[880,.15],[1320,.4]], clash:[[160,.08],[120,.08],[200,.1]], win:[[523,.12],[659,.12],[784,.12],[1047,.4]],
+      coin:[[988,.07],[1319,.2]], bad:[[220,.15],[160,.3]], build:[[392,.06],[523,.06],[659,.12]]}[kind]||[];
+    let t=AC.currentTime;
+    seq.forEach(([f,d])=>{ const o=AC.createOscillator(), g=AC.createGain();
+      o.type='square'; o.frequency.value=f; g.gain.value=.05; o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t+d); t+=d+.02; });
+  }catch(e){}
+}
+function toast(msg, cls=''){
+  const d=document.createElement('div'); d.className='toast '+cls; d.textContent=msg;
+  const box=$('#toasts'); box.appendChild(d); while(box.children.length>2) box.firstChild.remove(); setTimeout(()=>d.remove(),2200);
+}
+
+/* ================= ИЗОМЕТРИЯЛЫҚ АРАЛ ================= */
+const N=9, C0=4, HZ=8, PAD=10, TOP=44;
+const IW=N*32+PAD*2, IH=TOP+N*16+40;
+const TERR={};
+function terrain(seed){
+  if(TERR[seed]) return TERR[seed];
+  const r=mulberry32(seed*9973+17);
+  const T=[];
+  for(let y=0;y<N;y++){T.push([]);for(let x=0;x<N;x++){
+    const d=Math.max(Math.abs(x-C0),Math.abs(y-C0));
+    let t='grass', h=1;
+    const corner=(x===0||x===N-1)&&(y===0||y===N-1);
+    if(corner && r()<.75) t='void';
+    else if(d===4){ const q=r(); if(q<.16) t='void'; else if(q<.42) {t='water';h=0;} }
+    else if(d===3 && r()<.08){t='water';h=0;}
+    T[y].push({t,h,tree:false,rock:false});
+  }}
+  // биік жартастар
+  const blobs=1+Math.floor(r()*2);
+  for(let k=0;k<blobs;k++){
+    const bx=r()<.5?Math.floor(r()*3):N-2-Math.floor(r()*2), by=r()<.5?Math.floor(r()*3):N-2-Math.floor(r()*2);
+    for(let y=by;y<Math.min(N,by+2);y++)for(let x=bx;x<Math.min(N,bx+2+Math.floor(r()*2));x++){
+      const c=T[y][x], d=Math.max(Math.abs(x-C0),Math.abs(y-C0)); if(c.t!=='void'&&c.t!=='water'&&d>=2) c.h=2;
+    }
+  }
+  // жол
+  const dir=Math.floor(r()*4), dx=[1,-1,0,0][dir], dy=[0,0,1,-1][dir];
+  for(let s=1;s<=4;s++){const c=T[C0+dy*s]?.[C0+dx*s]; if(c&&c.t==='grass') c.t='dirt';}
+  for(let k=0;k<5;k++){const x=Math.floor(r()*N),y=Math.floor(r()*N); if(T[y][x].t==='grass') T[y][x].t='dirt';}
+  // ағаштар мен тастар
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+    const c=T[y][x], d=Math.max(Math.abs(x-C0),Math.abs(y-C0));
+    if(c.t==='grass'&&d>=3&&r()<.2) c.tree=true;
+    else if((c.t==='grass'||c.t==='dirt')&&d>=3&&r()<.05) c.rock=true;
+  }
+  for(let y=C0-1;y<=C0+1;y++)for(let x=C0-1;x<=C0+1;x++){const c=T[y][x];c.h=1;c.tree=false;c.rock=false;if(c.t!=='dirt')c.t='grass';}
+  TERR[seed]=T; return T;
+}
+const dist=(x,y)=>Math.max(Math.abs(x-C0),Math.abs(y-C0));
+function buildable(T,x,y){const c=T[y][x];return (c.t==='grass'||c.t==='dirt')&&!c.tree&&!c.rock&&c.h>=1&&dist(x,y)>0;}
+function occupied(team,x,y){return team.b.some(b=>b.x===x&&b.y===y);}
+function freeTiles(team){
+  const T=terrain(team.i+1), out=[];
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++) if(buildable(T,x,y)&&!occupied(team,x,y)) out.push([x,y]);
+  return out;
+}
+function autoTile(team,type,sel){
+  const free=freeTiles(team);
+  if(sel && free.some(([x,y])=>x===sel[0]&&y===sel[1])) return sel;
+  const ang=([x,y])=>Math.atan2(y-C0,x-C0);
+  let pref=[];
+  if(type==='wall') pref=free.filter(([x,y])=>dist(x,y)===2).sort((p,q)=>ang(p)-ang(q));
+  if(type==='tower') pref=free.filter(([x,y])=>Math.abs(x-C0)===2&&Math.abs(y-C0)===2).concat(free.filter(([x,y])=>dist(x,y)===3));
+  if(type==='barracks') pref=free.filter(([x,y])=>dist(x,y)===1);
+  if(type==='mine') pref=free.filter(([x,y])=>dist(x,y)>=3).sort((p,q)=>dist(q[0],q[1])-dist(p[0],p[1]));
+  if(pref.length) return pref[0];
+  free.sort((p,q)=>dist(p[0],p[1])-dist(q[0],q[1]));
+  return free.find(([x,y])=>dist(x,y)>=1)||null;
+}
+function tileXY(x,y,h){return [PAD+N*16+(x-y)*16, TOP+(x+y)*8-h*HZ];}
+
+const PAL={
+  grass:['#6abe30','#5aa02c','#8fd14f'], dirt:['#c99a5a','#b4864a','#ddb57a'],
+  water:['#3b8fd6','#2f78bd','#8cc8f2'], side1:'#8a5a2b', side2:'#6b4423', lip:'#3f7f22',
+  stone:'#8d8d99', stone2:'#6c6c78', wside:'#24598f'
+};
+function drawBlock(g,sx,sy,c,rr){
+  const R=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x,y,w,h);};
+  const water=c.t==='water';
+  const top=water?PAL.water:PAL[c.t]||PAL.grass;
+  const ty=sy+(water?3:0);
+  const sideH=c.h*HZ+12-(water?3:0);
+  // бүйірлер
+  for(let i=0;i<16;i++){
+    const yl=ty+8+Math.floor(i/2);
+    const yr=ty+16-Math.floor(i/2)-1+0;
+    if(water){ R(sx-16+i,yl,1,sideH,'#1f5f99'); R(sx+i,ty+16-Math.floor((i+1)/2),1,sideH,PAL.wside); continue; }
+    const tall=c.h>=2;
+    R(sx-16+i,yl,1,sideH,tall?PAL.stone:PAL.side1);
+    R(sx+i,ty+16-Math.floor((i+1)/2),1,sideH,tall?PAL.stone2:PAL.side2);
+    if(c.t==='grass'){ R(sx-16+i,yl,1,3,PAL.lip); R(sx+i,ty+16-Math.floor((i+1)/2),1,3,'#356b1c'); }
+  }
+  // бүйір текстурасы
+  for(let k=0;k<6;k++){
+    const lx=sx-15+Math.floor(rr()*30), side=lx<sx;
+    const base = side ? ty+8+Math.floor((lx-(sx-16))/2) : ty+16-Math.floor((lx-sx+1)/2);
+    const yy=base+4+Math.floor(rr()*(sideH-6));
+    R(lx,yy,2,1,water?'#174a7a':(c.h>=2?'#55555f':'#4f3218'));
+  }
+  // жоғарғы бет (ромб)
+  for(let r=0;r<16;r++){ const half=r<8?(r+1)*2:(16-r)*2; R(sx-half,ty+r,half*2,1,top[0]); }
+  for(let k=0;k<10;k++){
+    const px=Math.floor(rr()*28)-14, py=Math.floor(rr()*14)+1;
+    if(Math.abs(px)/16+Math.abs(py-8)/8<.85) R(sx+px,ty+py,2,1,rr()<.5?top[1]:top[2]);
+  }
+  if(water){ const ph=(Date.now()/600|0)%3; R(sx-6+ph*2,ty+6,5,1,'#cfe9ff'); R(sx+2-ph,ty+10,4,1,'#cfe9ff'); }
+}
+
+/* --- спрайттер --- */
+function sprite(g,type,px,py,color,opt={}){
+  const R=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h);};
+  const st='#b4b4be', sd='#8a8a96', dk='#5c5c66';
+  if(type==='tree'){
+    R(px-1,py-7,3,7,'#5a3a1a');
+    R(px-8,py-15,16,8,'#1f5a1c'); R(px-6,py-19,12,4,'#2f6b2a'); R(px-9,py-13,18,5,'#2f6b2a');
+    R(px-5,py-18,6,3,'#4ea43f'); R(px-7,py-14,5,3,'#3a8434'); R(px-4,py-21,7,3,'#2f6b2a'); R(px-2,py-21,3,1,'#6fc75a');
+    R(px-6,py-8,12,1,'#1a4417');
+  }
+  else if(type==='rock'){ R(px-5,py-5,10,5,dk); R(px-4,py-7,7,3,sd); R(px-3,py-7,3,1,st); }
+  else if(type==='wall'){
+    R(px-8,py-10,16,10,st); R(px,py-10,8,10,sd);
+    for(let i=0;i<4;i++) R(px-8+i*4,py-13,2,3,i<2?st:sd);
+    R(px-8,py-6,16,1,dk); R(px-4,py-3,1,3,dk); R(px+3,py-8,1,2,dk);
+  }
+  else if(type==='tower'){
+    R(px-6,py-26,12,26,st); R(px,py-26,6,26,sd);
+    R(px-7,py-28,14,3,st); for(let i=0;i<4;i++) R(px-7+i*4,py-31,2,3,i<2?st:sd);
+    R(px-1,py-20,2,4,'#222'); R(px-6,py-12,12,1,dk);
+    R(px,py-40,1,10,'#ddd'); R(px+1,py-40,7,4,color);
+  }
+  else if(type==='barracks'){
+    R(px-9,py-9,18,9,'#8b5a2b'); R(px,py-9,9,9,'#6b4423');
+    for(let r=0;r<7;r++) R(px-10+r,py-10-r,20-2*r,1,r%2?color:'#00000033');
+    for(let r=0;r<7;r++) R(px-10+r,py-10-r,20-2*r,1,color);
+    R(px-10,py-10,20,1,'#00000055');
+    R(px-2,py-6,4,6,'#2a1a0c');
+  }
+  else if(type==='mine'){
+    R(px-9,py-8,18,8,sd); R(px-7,py-12,13,5,st); R(px-4,py-15,7,4,sd);
+    R(px-5,py-9,2,2,'#f6c944'); R(px+2,py-11,2,2,'#f6c944'); R(px-1,py-6,2,2,'#ffe27a');
+    R(px-3,py-7,6,7,'#2a1a0c'); R(px-4,py-8,1,8,'#8b5a2b'); R(px+3,py-8,1,8,'#8b5a2b'); R(px-4,py-9,8,1,'#8b5a2b');
+    R(px+5,py-3,6,3,'#6b4423'); R(px+6,py-5,4,2,'#f6c944');
+  }
+  else if(type==='keep'){
+    const L=opt.level||1, dead=opt.dead;
+    const S=dead?'#7a7a7a':st, D=dead?'#555':sd;
+    // негізгі қабырға
+    R(px-15,py-14,30,14,S); R(px,py-14,15,14,D);
+    for(let i=0;i<8;i++) R(px-15+i*4,py-17,2,3,i<4?S:D);
+    // орталық мұнара
+    const th=L===3?34:L===2?30:26;
+    R(px-7,py-th,14,th-6,S); R(px,py-th,7,th-6,D);
+    for(let i=0;i<4;i++) R(px-8+i*4,py-th-3,2,3,i<2?S:D);
+    R(px-2,py-th+6,2,4,'#222'); R(px+2,py-th+6,2,4,'#222');
+    R(px-3,py-8,6,8,'#3a2410'); R(px-3,py-9,6,1,'#2a1a0c');
+    if(L>=2){ [-14,10].forEach(o=>{ R(px+o,py-24,6,24,o<0?S:D); R(px+o-1,py-26,8,2,o<0?S:D); R(px+o,py-28,2,2,S); R(px+o+4,py-28,2,2,D); }); }
+    if(L>=3){ R(px-8,py-th+1,16,1,'#f6c944'); R(px-15,py-14,30,1,'#f6c944'); }
+    if(!dead){ R(px,py-th-16,1,13,'#eee'); R(px+1,py-th-16,10,6,color); R(px+1,py-th-16,10,1,'#ffffff66');
+      if(L>=2){ R(px-12,py-38,1,10,'#eee'); R(px-11,py-38,6,4,color); } }
+    else { R(px-10,py-th+2,4,4,'#e8591a'); R(px+5,py-20,4,4,'#f6a31a'); R(px-2,py-th-6,4,5,'#444'); R(px,py-th-11,3,4,'#666'); }
+  }
+}
+function unitFig(g,type,x,y,color){
+  const R=(a,b,w,h,c)=>{g.fillStyle=c;g.fillRect(Math.round(a),Math.round(b),w,h);};
+  if(type==='k'){ R(x-4,y-3,9,2,'#6b4423'); R(x-3,y-1,2,2,'#2a1a0c'); R(x+2,y-1,2,2,'#2a1a0c'); R(x,y-8,1,6,'#8b5a2b'); R(x-2,y-9,4,1,'#8b5a2b'); R(x-3,y-10,2,2,'#777'); return; }
+  if(type==='c'){ R(x-4,y-4,8,3,'#7a4a21'); R(x-4,y-1,1,2,'#5a3416'); R(x+3,y-1,1,2,'#5a3416'); R(x+3,y-6,2,3,'#7a4a21'); y-=4; }
+  R(x-1,y-2,1,2,'#222'); R(x+1,y-2,1,2,'#222');
+  R(x-2,y-6,4,4,color); R(x-1,y-8,3,2,'#f1c27d');
+  if(type==='a'){ R(x+3,y-8,1,6,'#8b5a2b'); }
+  if(type==='s'){ R(x+3,y-11,1,10,'#bbb'); R(x+3,y-12,1,1,'#fff'); }
+}
+
+/* Аралды салу */
+function renderIsland(team,opt={}){
+  const cv=document.createElement('canvas'); cv.width=IW; cv.height=IH;
+  const g=cv.getContext('2d'); g.imageSmoothingEnabled=false;
+  const T=terrain(team.i+1);
+  const dead=!team.alive && !team.out;
+  // бірліктерді орналастыру
+  const figs={};
+  const freeU=freeTiles(team).filter(([x,y])=>dist(x,y)<=3).sort((p,q)=>dist(p[0],p[1])-dist(q[0],q[1])||(p[0]+p[1])-(q[0]+q[1]));
+  const list=[]; ['c','s','a','k'].forEach(k=>{for(let i=0;i<Math.min(team.u[k],16);i++) list.push(k);});
+  const OFF=[[-5,-1],[5,-1],[0,3],[-6,4],[6,4]];
+  list.forEach((k,i)=>{ const tI=Math.floor(i/5); if(tI>=freeU.length) return; const [x,y]=freeU[tI]; (figs[x+','+y]=figs[x+','+y]||[]).push([k,OFF[i%5]]); });
+  for(let s=0;s<=2*N-2;s++) for(let x=0;x<N;x++){
+    const y=s-x; if(y<0||y>=N) continue;
+    const c=T[y][x]; if(c.t==='void') continue;
+    const [sx,sy]=tileXY(x,y,c.h);
+    const rr=mulberry32((team.i+1)*1000+x*31+y*7);
+    drawBlock(g,sx,sy,c,rr);
+    if(opt.sel && opt.sel[0]===x && opt.sel[1]===y){
+      g.fillStyle='#ffe066';
+      for(let r=0;r<16;r++){const half=r<8?(r+1)*2:(16-r)*2; g.fillRect(sx-half,sy+r,2,1); g.fillRect(sx+half-2,sy+r,2,1);}
+    }
+    const px=sx, py=sy+9;
+    if(x===C0&&y===C0) sprite(g,'keep',px,py,team.color,{level:team.keep,dead});
+    else if(c.tree) sprite(g,'tree',px,py);
+    else if(c.rock) sprite(g,'rock',px,py);
+    const b=team.b.find(b=>b.x===x&&b.y===y);
+    if(b) sprite(g,b.t,px,py,team.color);
+    (figs[x+','+y]||[]).forEach(([k,[ox,oy]])=>unitFig(g,k,px+ox,py+oy,team.color));
+  }
+  if(dead||team.out){
+    const out=document.createElement('canvas'); out.width=IW; out.height=IH;
+    const o=out.getContext('2d'); o.filter='grayscale(1) brightness(.75)'; o.drawImage(cv,0,0);
+    if(dead){ o.filter='none'; const [kx,ky]=tileXY(C0,C0,1); o.fillStyle='#e8591a'; o.fillRect(kx-9,ky-12,5,5); o.fillStyle='#f6a31a'; o.fillRect(kx+5,ky-18,4,4); o.fillRect(kx-2,ky-30,3,4); }
+    return out;
+  }
+  return cv;
+}
+function pickTile(canvas,ev,team){
+  const r=canvas.getBoundingClientRect(), sc=IW/r.width;
+  const mx=(ev.clientX-r.left)*sc, my=(ev.clientY-r.top)*sc;
+  const T=terrain(team.i+1);
+  for(let s=2*N-2;s>=0;s--) for(let x=N-1;x>=0;x--){
+    const y=s-x; if(y<0||y>=N) continue; const c=T[y][x]; if(c.t==='void') continue;
+    const [sx,sy]=tileXY(x,y,c.h);
+    if(Math.abs(mx-sx)/16+Math.abs(my-sy-8)/8<=1) return [x,y];
+  }
+  return null;
+}
+
+/* ================= ШАЙҚАС АНИМАЦИЯСЫ (жан жақтан) ================= */
+function castleSide(color,seed){
+  const cv=document.createElement('canvas'); cv.width=64; cv.height=56;
+  const g=cv.getContext('2d'); const R=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h);};
+  const st='#a8a8b0', dk='#7d7d88';
+  R(10,30,44,20,st); for(let y=33;y<50;y+=4)R(10,y,44,1,dk);
+  R(6,20,12,30,st); R(46,20,12,30,st); for(let y=23;y<50;y+=4){R(6,y,12,1,dk);R(46,y,12,1,dk);}
+  [6,10,14,46,50,54].forEach(x=>R(x,17,3,4,st));
+  R(22,14,20,20,st); for(let y=17;y<34;y+=4)R(22,y,20,1,dk); [22,27,32,37].forEach(x=>R(x,11,4,4,st));
+  R(26,20,3,5,'#222'); R(35,20,3,5,'#222'); R(27,36,10,14,'#3a2410');
+  R(31,0,1,11,'#ddd'); R(32,1,11,6,color);
+  return cv;
+}
+function sideFig(g,type,x,y,color,dir,tm,i,alpha){
+  g.globalAlpha=alpha; const R=(a,b,w,h,c)=>{g.fillStyle=c;g.fillRect(Math.round(a),Math.round(b),w,h);};
+  y+=Math.round(Math.sin(tm*0.02+i));
+  if(type==='k'){ R(x,y+8,13,3,'#6b4423'); R(x+1,y+11,4,4,'#3a2410'); R(x+8,y+11,4,4,'#3a2410'); R(x+6,y+1,2,8,'#8b5a2b'); g.globalAlpha=1; return; }
+  if(type==='c'){ R(x-3,y+6,13,5,'#7a4a21'); R(x-3,y+11,2,4,'#5a3416'); R(x+6,y+11,2,4,'#5a3416'); R(dir>0?x+9:x-6,y+3,4,5,'#7a4a21'); y-=3; }
+  R(x+1,y+8,2,3,'#222'); R(x+4,y+8,2,3,'#222'); R(x,y+4,7,5,color); R(x+1,y,5,4,'#f1c27d'); R(x+1,y,5,2,'#555');
+  if(type==='a') R(dir>0?x+8:x-2,y+1,1,9,'#8b5a2b');
+  if(type==='s') R(dir>0?x+6:x-9,y+5,10,1,'#bbb');
+  if(type==='c') R(dir>0?x+7:x-6,y+4,6,1,'#bbb');
+  g.globalAlpha=1;
+}
+function animateBattle(cv,A,B,winA,done){
+  const W=520,H=170; cv.width=W; cv.height=H;
+  const g=cv.getContext('2d'); g.imageSmoothingEnabled=false;
+  const cA=castleSide(A.color,1), cB=castleSide(B.color,2);
+  const t0=performance.now(), DUR=5200; let clashed=false; const sparks=[];
+  const rows=[['k',96],['a',108],['s',122],['c',136]];
+  function frame(now){
+    const el=now-t0, t=Math.min(1,el/DUR);
+    g.fillStyle='#6aa8d8';g.fillRect(0,0,W,100); g.fillStyle='#8cc3ea';g.fillRect(0,60,W,40);
+    g.fillStyle='#fff'; g.fillRect(60,18,26,5); g.fillRect(64,14,16,5); g.fillRect(360,24,30,5); g.fillRect(366,20,18,5);
+    g.fillStyle='#6b7a8c'; g.beginPath(); g.moveTo(140,100); g.lineTo(210,62); g.lineTo(270,100); g.lineTo(320,72); g.lineTo(380,100); g.fill();
+    g.fillStyle='#4f8a3a'; g.fillRect(0,100,W,70); g.fillStyle='#5fa046'; for(let i=0;i<46;i++) g.fillRect((i*47)%W,106+(i*23)%60,3,2);
+    g.drawImage(cA,4,62,74,64); g.drawImage(cB,W-78,62,74,64);
+    const m=Math.min(1,t/.45), e=m*m*(3-2*m), fight=t>.45&&t<.78;
+    const lose=t>.78?Math.max(.12,1-(t-.78)/.2):1;
+    rows.forEach(([k,y])=>{
+      const nA=Math.min(A.u[k],9), nB=Math.min(B.u[k],9);
+      for(let i=0;i<nA;i++){ const sh=fight?Math.sin(el*.05+i)*2:0; const bx=k==='k'?84+i*15:84+i*10+e*110;
+        sideFig(g,k,bx+sh,y,A.color,1,el,i,winA?1:lose); }
+      for(let i=0;i<nB;i++){ const sh=fight?Math.sin(el*.05+i)*2:0; const bx=k==='k'?W-100-i*15:W-96-i*10-e*110;
+        sideFig(g,k,bx+sh,y,B.color,-1,el,i,winA?lose:1); }
+    });
+    // катапульта тастары
+    if(t>.3&&t<.8){ const p=((el/700)%1);
+      if(A.u.k){ g.fillStyle='#555'; g.fillRect(100+p*(W-190),90-Math.sin(p*Math.PI)*70,4,4); }
+      if(B.u.k){ g.fillStyle='#555'; g.fillRect(W-100-p*(W-190),90-Math.sin(p*Math.PI)*70,4,4); } }
+    if(fight){ if(!clashed){clashed=true;beep('clash');} for(let i=0;i<4;i++) sparks.push({x:W/2-30+Math.random()*60,y:96+Math.random()*50,l:8}); }
+    sparks.forEach(s=>{g.fillStyle=Math.random()<.5?'#fff':'#f6c944'; g.fillRect(s.x,s.y-=1,3,3); s.l--;});
+    while(sparks.length&&sparks[0].l<=0) sparks.shift();
+    if(t>.9){ const wc=winA?A.color:B.color, fx=winA?150:W-170; g.fillStyle='#ddd'; g.fillRect(fx,30,2,36); g.fillStyle=wc; g.fillRect(fx+2,30,22,12); }
+    if(t<1) requestAnimationFrame(frame); else { beep('win'); done&&done(); }
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ================= ДЕРЕКҚОР (нақты немесе демо) ================= */
+function MockDB(){
+  const store=new Map(), subs=[];
+  const snap=p=>{const d=store.get(p);return {id:p.split('/').pop(),exists:!!d,data:()=>d?clone(d):undefined,metadata:{fromCache:false,hasPendingWrites:false}};};
+  const col=cp=>[...store.keys()].filter(k=>k.startsWith(cp+'/')&&k.split('/').length===cp.split('/').length+1).sort().map(snap);
+  const fire=s=>{ if(s.k==='d') s.fn(snap(s.p)); else { const docs=col(s.p); s.fn({docs,size:docs.length,empty:!docs.length,docChanges:()=>[],metadata:{fromCache:false,hasPendingWrites:false}}); } };
+  const notify=()=>setTimeout(()=>subs.slice().forEach(fire),0);
+  const doc=p=>({id:p.split('/').pop(),path:p,get:async()=>snap(p),
+    set:async d=>{store.set(p,clone(d));notify();}, update:async d=>{store.set(p,{...store.get(p),...clone(d)});notify();},
+    delete:async()=>{store.delete(p);notify();}, acquire:async()=>({acquired:true}),
+    txn:async f=>{const cur=store.get(p);const nv=f(cur?clone(cur):null);if(nv===undefined)return {committed:false};store.set(p,clone(nv));notify();return {committed:true};},
+    onSnapshot:fn=>{const s={k:'d',p,fn};subs.push(s);setTimeout(()=>fire(s),0);return ()=>{const i=subs.indexOf(s);if(i>=0)subs.splice(i,1);};}});
+  const collection=p=>({path:p,doc:id=>doc(p+'/'+id),
+    get:async()=>{const docs=col(p);return {docs,size:docs.length,empty:!docs.length};},
+    onSnapshot:fn=>{const s={k:'c',p,fn};subs.push(s);setTimeout(()=>fire(s),0);return ()=>{const i=subs.indexOf(s);if(i>=0)subs.splice(i,1);};}});
+  return {doc,collection};
+}
+
+/* Firebase Realtime Database адаптері (doc/collection интерфейсімен) */
+const FB_CONFIG = {
+  apiKey: "AIzaSyAIhu5XjsBv1ApvMYABDlNn8JQYVlezB0o",
+  authDomain: "segiz-patshalyk.firebaseapp.com",
+  databaseURL: "https://segiz-patshalyk-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "segiz-patshalyk",
+  storageBucket: "segiz-patshalyk.firebasestorage.app",
+  messagingSenderId: "442618025058",
+  appId: "1:442618025058:web:7ae3d61347731263966d3b"
+};
+const ADMIN_KEY = '4bc5b3';
+const ROOT = 'g1';
+let TOFF = 0;                       // сервер уақытымен айырма
+const now = () => Date.now() + TOFF;
+function fbErr(e){ const m=String(e&&(e.code||e.message)||e); return {code:/permission/i.test(m)?'permission':'unavailable', message:m}; }
+function FireDB(fb){
+  const db=fb.database(), root=db.ref(ROOT);
+  try{ db.ref('.info/serverTimeOffset').on('value',s=>{ TOFF=s.val()||0; }); }catch(e){}
+  const snap=(id,v)=>({id,exists:v!=null,data:()=>v==null?undefined:v,metadata:{fromCache:false,hasPendingWrites:false}});
+  const doc=p=>{ const ref=root.child(p), id=p.split('/').pop();
+    return {id,path:p,
+      get:()=>ref.once('value').then(s=>snap(id,s.val())),
+      set:d=>ref.set(clone(d)).catch(e=>{throw fbErr(e);}),
+      update:d=>ref.update(clone(d)).catch(e=>{throw fbErr(e);}),
+      delete:()=>ref.remove(),
+      acquire:async()=>({acquired:true}),
+      txn:f=>ref.transaction(cur=>{ const r=f(cur==null?null:clone(cur)); return r===undefined?undefined:clone(r); }).then(r=>({committed:r.committed})).catch(e=>{throw fbErr(e);}),
+      onSnapshot:(fn,err)=>{ const h=s=>fn(snap(id,s.val())); ref.on('value',h,e=>err&&err(fbErr(e))); return ()=>ref.off('value',h); }};
+  };
+  const collection=p=>{ const ref=root.child(p);
+    return {path:p,doc:id=>doc(p+'/'+id),
+      onSnapshot:(fn,err)=>{ const h=s=>{ const v=s.val()||{}; const docs=Object.keys(v).sort().map(k=>snap(k,v[k]));
+          fn({docs,size:docs.length,empty:!docs.length,docChanges:()=>[],metadata:{fromCache:false,hasPendingWrites:false}}); };
+        ref.on('value',h,e=>err&&err(fbErr(e))); return ()=>ref.off('value',h); }};
+  };
+  return {doc,collection};
+}
+
+/* ================= КҮЙ ================= */
+const G={db:null, demo:false, role:null, uid:null, owner:false, state:null, teams:[], loaded:{s:false,t:false},
+  my:null, me:null, sel:null, tab:'build', writing:false, pending:false, cool:0, inc:0, noWrite:false,
+  battle:null, unsub:[], autoEnding:false, isl:{} };
+const defState=()=>({phase:'lobby',round:0,endsAt:0,dur:5,matches:[],champ:null,log:[]});
+
+function teamsFromDocs(docs){
+  const arr=NAMES.map((_,i)=>freshTeam(i));
+  docs.forEach(d=>{ const m=/^t(\d)$/.exec(d.id); if(!m) return; const v=d.data(); if(!v) return;
+    const i=+m[1]; const f=freshTeam(i); arr[i]={...f,...clone(v),i,color:COLORS[i],u:{...f.u,...(v.u||{})},b:Array.isArray(v.b)?clone(v.b):[]}; });
+  return arr;
+}
+function subscribe(){
+  G.unsub.forEach(u=>u()); G.unsub=[];
+  const timer=setTimeout(()=>{ if(!G.loaded.s||!G.loaded.t){ $('#app').innerHTML='<div class="box center"><h2>Байланыс баяу…</h2><p class="sub">Деректер әлі келмеді. Интернетті тексеріп, күте тұрыңыз.</p></div>'; } },10000);
+  G.unsub.push(G.db.doc('game/state').onSnapshot(s=>{ G.state=s.exists?{...defState(),...clone(s.data())}:defState(); G.loaded.s=true; if(G.loaded.t) clearTimeout(timer); onData(); }, e=>{ dbErr(e); }));
+  G.unsub.push(G.db.collection('teams').onSnapshot(s=>{
+    G.teams=teamsFromDocs(s.docs); G.loaded.t=true; if(G.loaded.s) clearTimeout(timer);
+    if(G.my!=null && !G.writing && !G.pending){ G.me=clone(G.teams[G.my]); }
+    onData();
+  }, e=>{ dbErr(e); }));
+}
+function dbErr(e){ toast(e&&e.code==='permission'?'Firebase рұқсат бермеді (Rules мерзімі біткен болуы мүмкін)':'Байланыс қатесі: '+(e&&e.message||e&&e.code||'?'),'bad'); }
+async function writeState(patch){
+  const s={...G.state,...patch}; G.state=s;
+  try{ await G.db.doc('game/state').set(s); }catch(e){ dbErr(e); }
+  render();
+}
+async function writeTeam(t){ try{ await G.db.doc('teams/t'+t.i).set(clone(t)); }catch(e){ dbErr(e); throw e; } }
+
+/* Капитанның сақтауы — бір уақытта бір жазу */
+function saveMe(){
+  G.pending=true; if(G.writing) return;
+  (async()=>{
+    G.writing=true;
+    while(G.pending){ G.pending=false;
+      try{ await G.db.doc('teams/t'+G.me.i).set(clone(G.me)); }
+      catch(e){ dbErr(e); break; }
+    }
+    G.writing=false;
+  })();
+}
+
+function onData(){
+  if(!G.loaded.s||!G.loaded.t) return;
+  if(G.role==='cap'){
+    const mine=G.teams.findIndex(t=>t.captain===G.uid);
+    if(mine>=0 && (G.my!==mine || !G.me)){ G.my=mine; G.me=clone(G.teams[mine]); }
+    if(mine<0 && G.my!=null && !G.writing && !G.pending){ G.my=null; G.me=null; }
+  }
+  render();
+}
+
+/* ================= ТАЙМЕР ================= */
+function remain(){ return G.state&&G.state.phase==='build'?Math.max(0,Math.ceil((G.state.endsAt-now())/1000)):0; }
+const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+let lastSec=-1;
+setInterval(()=>{
+  if(!G.state) return;
+  const r=remain();
+  document.querySelectorAll('.tmr').forEach(el=>{ el.textContent=fmt(r); el.classList.toggle('low',r>0&&r<=15); });
+  if(G.state.phase==='build' && r===0 && lastSec>0) beep('end');
+  lastSec=r;
+  // админ: уақыт біткенде шайқасқа өту
+  if((G.role==='admin'||G.demo) && G.state.phase==='build' && G.state.endsAt && now()>G.state.endsAt && !G.autoEnding){
+    G.autoEnding=true; endBuild().finally(()=>G.autoEnding=false);
+  }
+  // капитан: кен табысы
+  if(G.role==='cap' && G.me && G.state.phase==='build' && G.me.alive && !G.noWrite){
+    const m=cnt(G.me,'mine'); if(m>0){ G.inc++; if(G.inc>=20){ G.inc=0; G.me.coins+=8*m; saveMe(); toast('⛏ Кеннен +'+(8*m)+' 💰','good'); beep('coin'); renderCapTop(); } }
+    const cd=document.querySelectorAll('.cdn'); if(cd.length){ const left=Math.max(0,Math.ceil((G.cool-Date.now())/1000)); cd.forEach(e=>e.textContent=left?`⏳ ${left} с`:''); if(left===0&&G.coolShown){G.coolShown=false;renderCap();} }
+  }
+},1000);
+
+/* ================= АДМИН ӘРЕКЕТТЕРІ ================= */
+async function startGame(){
+  const dur=+($('#dur')?.value||5);
+  const claimed=G.teams.filter(t=>t.captain);
+  if(claimed.length<2 && !G.demo){ toast('Кемінде 2 капитан қосылуы керек','bad'); return; }
+  for(const t of G.teams){
+    const f=freshTeam(t.i,t); if(!t.captain && !G.demo){ f.out=true; f.alive=false; }
+    if(!t.captain && G.demo){ f.out=true; f.alive=false; }
+    await writeTeam(f);
+  }
+  await writeState({phase:'build',round:1,endsAt:now()+dur*60000,dur,matches:[],champ:null,log:[]});
+  beep('build');
+}
+async function endBuild(){
+  if(G.state.phase!=='build') return;
+  const alive=shuffle(G.teams.filter(t=>t.alive).map(t=>t.i));
+  const ms=[];
+  for(let i=0;i<alive.length;i+=2){
+    if(alive[i+1]==null) ms.push({a:alive[i],b:null,done:true,winner:alive[i]});
+    else ms.push({a:alive[i],b:alive[i+1],done:false,winner:null});
+  }
+  await writeState({phase:'battle',endsAt:0,matches:ms});
+}
+async function nextRound(){
+  const dur=+($('#dur')?.value||3);
+  await writeState({phase:'build',round:G.state.round+1,endsAt:now()+dur*60000,dur,matches:[]});
+  beep('build');
+}
+async function crown(){ const w=G.teams.find(t=>t.alive); await writeState({phase:'end',champ:w?w.i:null}); beep('win'); }
+async function resetGame(freeCaps){
+  for(const t of G.teams){ const f=freshTeam(t.i,freeCaps?{name:t.name}:t); if(freeCaps) f.captain=null; await writeTeam(f); }
+  await writeState(defState());
+}
+function fight(mi){
+  const m=G.state.matches[mi]; const A=clone(G.teams[m.a]), B=clone(G.teams[m.b]);
+  const pa=power(A,B), pb=power(B,A);
+  let winA = pa.total>pb.total ? true : pa.total<pb.total ? false : (A.solved!==B.solved ? A.solved>B.solved : Math.random()<.5);
+  G.battle={mi,A,B,pa,pb,winA,shown:false};
+  renderBattle();
+}
+async function confirmBattle(){
+  const {mi,A,B,pa,pb,winA}=G.battle;
+  const W=winA?A:B, L=winA?B:A, pw=winA?pa:pb, pl=winA?pb:pa;
+  const frac=Math.min(.7,.6*pl.total/Math.max(1,pw.total));
+  ['a','s','c','k'].forEach(k=>{ W.u[k]=W.u[k]-Math.round(W.u[k]*frac); });
+  let walls=Math.min(L.u.k,cnt(W,'wall'));
+  while(walls-->0){ const idx=W.b.findIndex(b=>b.t==='wall'); if(idx>=0) W.b.splice(idx,1); }
+  L.alive=false;
+  const Wc=clone(G.teams[W.i]); Wc.u=W.u; Wc.b=W.b; Wc.alive=true;
+  const Lc=clone(G.teams[L.i]); Lc.alive=false;
+  await writeTeam(Wc); await writeTeam(Lc);
+  const ms=clone(G.state.matches); ms[mi]={...ms[mi],done:true,winner:W.i,pa:Math.round(pa.total),pb:Math.round(pb.total)};
+  const log=(G.state.log||[]).concat([`${G.state.round}-раунд: ${A.name} ⚔ ${B.name} → ${W.name}`]).slice(-30);
+  G.battle=null; $('#modal').innerHTML='';
+  await writeState({matches:ms,log});
+}
+
+/* ================= КАПИТАН ӘРЕКЕТТЕРІ ================= */
+async function claim(i){
+  const lobby=G.state.phase==='lobby';
+  const typed=($('#cname')?.value||'').trim().slice(0,22);
+  const ref=G.db.doc('teams/t'+i);
+  try{
+    const r=await ref.txn(cur=>{
+      if(cur && cur.captain && cur.captain!==G.uid) return undefined;
+      if(!lobby && (!cur || cur.out || cur.alive===false)) return undefined;
+      const t=cur?{...freshTeam(i),...cur,u:{...freshTeam(i).u,...(cur.u||{})},b:Array.isArray(cur.b)?cur.b:[]}:freshTeam(i);
+      t.captain=G.uid; if(lobby && typed) t.name=typed;
+      return t;
+    });
+    if(!r.committed){ toast('Бұл патшалық бос емес','bad'); return; }
+    G.my=null; G.me=null; beep('build'); toast('Сіз капитансыз!','good'); onData();
+  }catch(e){ dbErr(e); }
+}
+function canAct(){ return G.me && G.me.alive && G.state.phase==='build' && remain()>0 && !G.noWrite; }
+
+function checkBuy(kind,key){
+  const T=G.me;
+  if(kind==='b'){ if(cnt(T,key)>=BUILD[key].max) return 'Шегіне жетті'; if(!autoTile(T,key,G.sel)) return 'Бос орын жоқ'; }
+  if(kind==='keep'){ if(T.keep>=3) return 'Ең жоғары деңгей'; }
+  if(kind==='u'){ if(unitTotal(T)+(UNITS[key].give||1)>unitCap(T) && unitTotal(T)>=unitCap(T)) return 'Казарма керек'; if(unitTotal(T)>=unitCap(T)) return 'Орын жоқ — казарма сал'; }
+  return null;
+}
+function applyBuy(kind,key,via){
+  const T=G.me;
+  if(kind==='b'){ const t=autoTile(T,key,G.sel); T.b.push({t:key,x:t[0],y:t[1]}); G.sel=null; toast(`${BUILD[key].ic} ${BUILD[key].n} салынды!`,'good'); }
+  if(kind==='keep'){ T.keep++; toast(`🏰 Қамал ${T.keep}-деңгейге көтерілді!`,'good'); }
+  if(kind==='u'){ const n=via==='coins'?1:UNITS[key].give; const add=Math.min(n,unitCap(T)-unitTotal(T)); T.u[key]+=add; toast(`${UNITS[key].ic} +${add} ${UNITS[key].n}`,'good'); }
+  beep('build');
+}
+function costOf(kind,key){ return kind==='b'?BUILD[key].cost:kind==='keep'?KEEP_COST[G.me.keep+1]:UNITS[key].cost; }
+function tierOf(kind,key){ return kind==='b'?BUILD[key].tier:kind==='keep'?3:UNITS[key].tier; }
+function buyCoins(kind,key){
+  if(!canAct()) return;
+  const err=checkBuy(kind,key); if(err) return toast(err,'bad');
+  const c=costOf(kind,key); if(G.me.coins<c) return toast('Монета жетпейді — есеп шығарыңыз','bad');
+  G.me.coins-=c; applyBuy(kind,key,'coins'); saveMe(); renderCap();
+}
+function buyProblem(kind,key){
+  if(!canAct()) return;
+  if(Date.now()<G.cool) return toast('Күте тұрыңыз…','bad');
+  const err=checkBuy(kind,key); if(err) return toast(err,'bad');
+  openProblem(tierOf(kind,key),{kind,key});
+}
+function openProblem(tier,goal){
+  const q=QG.make(tier);
+  const goalTxt = goal.kind==='coins' ? `Сыйлық: +${REWARD[tier]} 💰`
+    : goal.kind==='b' ? `Сыйлық: ${BUILD[goal.key].ic} ${BUILD[goal.key].n} тегін салынады`
+    : goal.kind==='keep' ? `Сыйлық: 🏰 қамал ${G.me.keep+1}-деңгей`
+    : `Сыйлық: ${UNITS[goal.key].ic} +${UNITS[goal.key].give} ${UNITS[goal.key].n}`;
+  $('#modal').innerHTML=`<div class="overlay"><div class="box prob">
+    <div class="row"><span class="tag ${q.c}">${q.cn}</span><span class="tag t${tier}">${TIER_N[tier]}</span><span style="flex:1"></span><button class="btn sm dark" data-act="pclose">✕</button></div>
+    <div class="qt">${esc(q.q)}</div>
+    <div class="small">${goalTxt}</div>
+    <div class="opts">${q.opts.map((o,i)=>`<button class="opt" data-act="pans" data-i="${i}">${esc(o)}</button>`).join('')}</div>
+    <div id="pmsg"></div></div></div>`;
+  G.prob={q,tier,goal,done:false};
+}
+function answer(i){
+  const P=G.prob; if(!P||P.done) return; P.done=true;
+  const ok=P.q.opts[i]===P.q.a;
+  document.querySelectorAll('.opt').forEach((b,j)=>{ if(P.q.opts[j]===P.q.a) b.classList.add('right'); else if(j===i) b.classList.add('wrong'); b.disabled=true; });
+  if(!G.me || !canAct()){ $('#pmsg').innerHTML='<div class="bad">Құрылыс уақыты бітті.</div>'; setTimeout(closeProblem,1500); return; }
+  if(ok){
+    G.me.solved++;
+    if(P.goal.kind==='coins'){ G.me.coins+=REWARD[P.tier]; toast(`✔ Дұрыс! +${REWARD[P.tier]} 💰`,'good'); beep('coin'); }
+    else { const err=checkBuy(P.goal.kind,P.goal.key); if(err){ G.me.coins+=REWARD[P.tier]; toast('Орын болмады, орнына +'+REWARD[P.tier]+' 💰','good'); } else applyBuy(P.goal.kind,P.goal.key,'problem'); }
+    $('#pmsg').innerHTML='<div class="good big">✔ Дұрыс!</div>';
+    saveMe(); setTimeout(closeProblem,900);
+  } else {
+    G.me.wrong++; G.cool=Date.now()+8000; G.coolShown=true; beep('bad');
+    $('#pmsg').innerHTML=`<div class="bad big">✘ Қате! Дұрыс жауап: ${esc(P.q.a)}</div><div class="small">8 секунд күтесіз.</div>`;
+    saveMe(); setTimeout(closeProblem,2600);
+  }
+}
+function closeProblem(){ G.prob=null; $('#modal').innerHTML=''; renderCap(); }
+
+/* ================= РЕНДЕР ================= */
+function render(){
+  if(G.role==='admin') renderAdmin(); else if(G.role==='cap'){ if(capKey()!==G.ck || !$('.wrapC,.box.center')) renderCap(); }
+  renderDemoBar();
+}
+function islandInto(el,team,opt){
+  if(!el) return;
+  const cv=renderIsland(team,opt); cv.className='isl'; el.innerHTML=''; el.appendChild(cv); return cv;
+}
+const stat = T => `🛡 ${defRaw(T)} · ⚔ ${unitTotal(T)}/${unitCap(T)} · ✔ ${T.solved}`;
+
+/* --- админ --- */
+function renderAdmin(){
+  const S=G.state, ph=S.phase;
+  const aliveN=G.teams.filter(t=>t.alive).length;
+  let ctrl='';
+  const durSel=(def)=>`<select id="dur" class="sel">${[1,2,3,4,5,6,8].map(m=>`<option value="${m}" ${m===def?'selected':''}>${m} мин</option>`).join('')}</select>`;
+  if(ph==='lobby') ctrl=`<span class="small">Капитандар: ${G.teams.filter(t=>t.captain).length}/8 қосылды</span> ${durSel(5)}
+    <button class="btn green" data-act="start">▶ Ойынды бастау (құрылыс)</button>`;
+  if(ph==='build') ctrl=`<button class="btn red" data-act="endbuild">⚔ Құрылысты тоқтатып, шайқасқа өту</button>`;
+  if(ph==='battle'){ const all=S.matches.every(m=>m.done);
+    ctrl= all ? (aliveN<=1 ? `<button class="btn green" data-act="crown">👑 Жеңімпазды жариялау</button>`
+                         : `${durSel(3)} <button class="btn green" data-act="next">▶ Келесі раунд (құрылыс)</button>`)
+              : `<span class="small">Әр жұптың «Шайқас» батырмасын басыңыз</span>`; }
+  if(ph==='end') ctrl=``;
+  const matches = ph==='battle' ? `<div class="box mt"><h2>${S.round}-раунд шайқастары</h2>${S.matches.map((m,i)=>{
+      const A=G.teams[m.a], B=m.b!=null?G.teams[m.b]:null;
+      if(!B) return `<div class="match done">${dot(A)}${esc(A.name)} <span class="small">— жұбы жоқ, келесі раундқа өтеді</span></div>`;
+      return `<div class="match ${m.done?'done':''}">${dot(A)}${esc(A.name)} <span class="vs">VS</span> ${dot(B)}${esc(B.name)}<span style="flex:1"></span>
+        ${m.done?`<span class="good">🏆 ${esc(G.teams[m.winner].name)} (${m.winner===m.a?m.pa+' : '+m.pb:m.pb+' : '+m.pa})</span>`:`<button class="btn red sm" data-act="fight" data-i="${i}">⚔ Шайқас</button>`}</div>`;}).join('')}</div>` : '';
+  const champ = ph==='end' && S.champ!=null ? `<div class="box mt champ"><div class="crown">👑</div><div class="small">Сегіз Патшалық жеңімпазы</div>
+      <div class="cn" style="color:${G.teams[S.champ].color}">${esc(G.teams[S.champ].name)}</div><div id="champisl" class="champisl"></div></div>` : '';
+  const card=t=>`<div class="card ${t.alive?'':'dead'} ${t.out?'out':''}" data-act="detail" data-i="${t.i}">
+      <div class="cisl" id="ci${t.i}"></div>
+      <div class="cname">${dot(t)}${esc(t.name)}</div>
+      <div class="cinfo">${t.out?'қатыспайды':!t.captain?'<span class="bad">капитан жоқ</span>':t.alive?`💰 ${t.coins} · ${stat(t)}`:'☠ құлады'}</div>
+      ${t.captain?`<button class="btn sm dark kick" title="Капитанды босату" data-act="kick" data-i="${t.i}">✕</button>`:''}
+    </div>`;
+  if(!$('#ahead')){
+    G.ak={};
+    $('#app').innerHTML=`<div id="ahead"></div><div class="wrapA"><div id="ajoin"></div><div id="achamp"></div>
+      <div class="sea"><div class="grid8">${G.teams.map(t=>`<div id="slot${t.i}"></div>`).join('')}</div></div>
+      <div id="amatch"></div><div id="alog"></div></div>`;
+  }
+  // тек өзгерген бөліктерді қайта салу — батырма басуы жоғалмас үшін
+  const part=(id,key,html,after)=>{ const k=JSON.stringify(key); if(G.ak[id]===k) return; G.ak[id]=k;
+    const el=document.getElementById(id); if(!el) return; const dv=$('#dur')?.value; el.innerHTML=html; if(dv&&id==='ahead'&&$('#dur')) $('#dur').value=dv; after&&after(); };
+  part('ahead',[ph,S.round,G.teams.filter(t=>t.captain).length,aliveN,S.matches.map(m=>m.done)],`<div class="top">
+      <div class="logo">⚔ Сегіз Патшалық<small>Админ · үлкен карта</small></div>
+      <div class="phase">${S.round?S.round+'-раунд · ':''}${PHASE_N[ph]}</div>
+      <div class="tmr" id="tmr">${fmt(remain())}</div>
+      <div class="row">${ctrl}</div></div>`);
+  part('ajoin',[ph],ph==='lobby'?`<div class="box joinbox"><div id="qr" class="qr"></div><div><h2>Капитандар, телефонмен кіріңіздер!</h2><div class="joinurl">${esc(capURL())}</div><p class="sub">QR-кодты сканерлеп, патшалығыңызды таңдаңыз. Әр топтан бір капитан.</p></div></div>`:'',
+    ()=>{ const q=document.getElementById('qr'); if(q&&window.QRCode){ try{ new QRCode(q,{text:capURL(),width:180,height:180,correctLevel:QRCode.CorrectLevel.M}); }catch(e){} } });
+  part('achamp',[ph,S.champ,S.champ!=null&&G.teams[S.champ]],champ,()=>{ if(ph==='end'&&S.champ!=null) islandInto(document.getElementById('champisl'),G.teams[S.champ]); });
+  G.teams.forEach(t=>part('slot'+t.i,t,card(t),()=>islandInto(document.getElementById('ci'+t.i),t)));
+  part('amatch',[ph,S.round,S.matches,G.teams.map(t=>t.name)],matches);
+  part('alog',[ph,S.log],`<div class="box mt"><div class="row"><h2 style="flex:1">Шайқас шежіресі</h2>
+        <button class="btn sm dark" data-act="rules">Ереже</button>
+        <button class="btn sm red" data-act="reset">Жаңа ойын</button>
+        ${ph==='lobby'?'<button class="btn sm red" data-act="freecap">Капитандарды босату</button>':''}</div>
+        <div class="side-list">${(S.log||[]).slice().reverse().map(l=>`<div>${esc(l)}</div>`).join('')||'<div class="small">Әзірге шайқас болған жоқ.</div>'}</div>
+        <p class="small mt">✕ батырмасы — капитанды босату (телефоны ауысса, жаңа телефоннан сол патшалықты қайта таңдайды).</p></div>`);
+}
+const capURL = () => location.origin+location.pathname;
+const dot = t => `<span class="dot" style="background:${t.color}"></span>`;
+function showDetail(i){
+  const t=G.teams[i];
+  $('#modal').innerHTML=`<div class="overlay" data-act="mclose"><div class="box wide" onclick="event.stopPropagation()">
+    <div class="row"><h2 style="flex:1">${dot(t)}${esc(t.name)}</h2><button class="btn sm dark" data-act="mclose">✕</button></div>
+    <div id="detisl" class="detisl"></div>
+    <table class="tbl"><tr><th>💰 Монета</th><th>✔ Шешілген</th><th>✘ Қате</th><th>🏰 Қамал</th><th>🛡 Қорғаныс</th></tr>
+    <tr><td>${t.coins}</td><td>${t.solved}</td><td>${t.wrong}</td><td>${t.keep}-деңгей</td><td>${defRaw(t)}</td></tr></table>
+    <table class="tbl mt"><tr>${Object.keys(BUILD).map(k=>`<th>${BUILD[k].ic} ${BUILD[k].n}</th>`).join('')}</tr><tr>${Object.keys(BUILD).map(k=>`<td>${cnt(t,k)}</td>`).join('')}</tr></table>
+    <table class="tbl mt"><tr>${Object.keys(UNITS).map(k=>`<th>${UNITS[k].ic} ${UNITS[k].n}</th>`).join('')}</tr><tr>${Object.keys(UNITS).map(k=>`<td>${t.u[k]}</td>`).join('')}</tr></table>
+  </div></div>`;
+  islandInto(document.getElementById('detisl'),t);
+}
+function renderBattle(){
+  const b=G.battle; const {A,B,pa,pb,winA}=b; const W=winA?A:B;
+  const row=(T,p)=>`<div>${dot(T)}<b>${esc(T.name)}</b>: әскер ${p.army.toFixed(0)} (🏹${p.parts.a.toFixed(0)} 🔱${p.parts.s.toFixed(0)} 🐎${p.parts.c.toFixed(0)} 🪨${p.parts.k.toFixed(0)}) + қорғаныс ${p.def.toFixed(0)} ${p.siege?`(${p.raw} − катапульта ${p.siege})`:''} = <b class="gold">${p.total.toFixed(0)}</b></div>`;
+  $('#modal').innerHTML=`<div class="overlay"><div class="box wide">
+    <h2>⚔ ${esc(A.name)} vs ${esc(B.name)}</h2>
+    <canvas id="bf" class="bf"></canvas>
+    <div id="bres" class="res" style="visibility:hidden">
+      <div class="big">🏆 Жеңімпаз: ${esc(W.name)}</div>${row(A,pa)}${row(B,pb)}
+      <div class="small">Жеңімпаз әскерінің бір бөлігін жоғалтады; жеңілген патшалық ойыннан шығады.</div>
+      <div class="row mt"><button class="btn green" data-act="bconfirm">Нәтижені бекіту →</button></div></div></div></div>`;
+  animateBattle($('#bf'),A,B,winA,()=>{ const r=$('#bres'); if(r) r.style.visibility='visible'; });
+}
+
+/* --- капитан --- */
+function renderCapTop(){
+  const el=$('#ctop'); if(!el||!G.me) return;
+  el.innerHTML=`<div>${dot(G.me)}<b>${esc(G.me.name)}</b></div><div class="coins">💰 ${G.me.coins}</div>
+    <div class="phase">${G.state.round?G.state.round+'-раунд · ':''}${PHASE_N[G.state.phase]}</div><div class="tmr">${fmt(remain())}</div>`;
+}
+function capKey(){ return JSON.stringify([G.state,G.my,G.me,G.tab,G.sel,G.noWrite,G.my==null||G.state.phase!=='build'?G.teams.map(t=>[t.name,t.captain,t.alive,t.out]):0]); }
+function renderCap(){
+  const S=G.state; G.ck=capKey();
+  if(G.my==null||!G.me){
+    const lobby=S.phase==='lobby';
+    const open=G.teams.filter(t=>!t.captain && (lobby || (t.alive && !t.out)));
+    if(S.phase==='end'||(!lobby&&!open.length)){ $('#app').innerHTML=`<div class="box center"><h2>⚔ Сегіз Патшалық</h2><p class="sub">${S.phase==='end'?'Ойын бітті.':'Ойын жүріп жатыр, бос патшалық жоқ.'} Үлкен экраннан бақылаңыз.</p></div>`; return; }
+    $('#app').innerHTML=`<div class="box center"><h2>⚔ Сегіз Патшалық</h2>
+      <p class="sub">${lobby?'Сіз — команда капитанысыз. Патшалығыңыздың атын жазып, бос елді таңдаңыз.':'Ойын жүріп жатыр. Телефоныңыз ауысса, өз патшалығыңызды қайта таңдаңыз (мұғалім алдымен оны босатуы керек).'}</p>
+      ${lobby?'<input id="cname" class="nin" maxlength="22" placeholder="Патшалық атауы (міндетті емес)">':''}
+      <div class="claim">${G.teams.map(t=>{const ok=open.includes(t);return `<button class="ccard" ${ok?'':'disabled'} data-act="claim" data-i="${t.i}">${dot(t)}${esc(t.name)}<br><span class="small">${t.captain?'алынған':ok?'бос':'—'}</span></button>`;}).join('')}</div></div>`;
+    return;
+  }
+  const T=G.me;
+  if(!T.alive && !T.out && S.phase!=='end'){ /* жеңілді */ }
+  const act=canAct();
+  let banner='';
+  if(S.phase==='lobby') banner=`<div class="banner">⏳ Мұғалім ойынды бастағанша күтіңіз. Аралды қарап шығыңыз!</div>`;
+  if(S.phase==='battle'){
+    const m=S.matches.find(m=>m.a===T.i||m.b===T.i);
+    if(!T.alive) banner=`<div class="banner bad">☠ Патшалығыңыз құлады. Үлкен экраннан бақылаңыз.</div>`;
+    else if(!m) banner=`<div class="banner">⚔ Шайқас кезеңі. Үлкен экранды қараңыз!</div>`;
+    else if(m.b==null) banner=`<div class="banner good">Бұл раундта жұбыңыз жоқ — келесі раундқа өттіңіз!</div>`;
+    else { const O=G.teams[m.a===T.i?m.b:m.a];
+      banner = m.done ? (m.winner===T.i?`<div class="banner good">🏆 Сіз ${esc(O.name)} патшалығын жеңдіңіз!</div>`:`<div class="banner bad">☠ ${esc(O.name)} жеңді.</div>`)
+                      : `<div class="banner">⚔ Қарсыласыңыз: ${dot(O)}<b>${esc(O.name)}</b>. Шайқасты үлкен экраннан көріңіз!</div>`; }
+  }
+  if(S.phase==='build' && !T.alive) banner=`<div class="banner bad">☠ Патшалығыңыз құлады.</div>`;
+  if(S.phase==='end') banner = S.champ===T.i?`<div class="banner good">👑 ЖЕҢІС! Сіздің патшалығыңыз чемпион!</div>`:`<div class="banner">Ойын бітті. Жеңімпаз: ${S.champ!=null?esc(G.teams[S.champ].name):'—'}</div>`;
+  if(G.noWrite) banner+=`<div class="banner bad">Жазу құқығы жоқ — мұғалімнен Editor/Contributor рұқсатын сұраңыз.</div>`;
+  const cool=Date.now()<G.cool;
+  const card=(kind,key,o,count,max,extra)=>{
+    const c=costOf(kind,key);
+    const err=checkBuy(kind,key);
+    return `<div class="bc ${err?'off':''}"><div class="bh"><span class="bic">${o.ic}</span><div><b>${o.n}</b><div class="small">${o.desc}</div></div><span class="cntb">${count}${max?'/'+max:''}</span></div>
+      ${err?`<div class="small bad">${err}</div>`:`<div class="row">
+        <button class="btn sm" data-act="bc" data-k="${kind}" data-key="${key}" ${!act||T.coins<c?'disabled':''}>💰 ${c}</button>
+        <button class="btn sm blue" data-act="bp" data-k="${kind}" data-key="${key}" ${!act||cool?'disabled':''}>📜 ${TIER_N[tierOf(kind,key)]} есеп${extra||''}</button></div>`}</div>`;
+  };
+  let menu='';
+  if(G.tab==='build'){
+    menu=`<p class="small">Аралдан бос жерді басып таңдаңыз — құрылыс сол жерге салынады. Таңдамасаңыз, өзі орналастырады.${G.sel?' <b class="gold">Таңдалды ✔</b> <button class="btn sm dark" data-act="unsel">болдырмау</button>':''}</p>
+      <div class="cards">${card('keep',null,{n:'Қамалды жақсарту',ic:'🏰',desc:'+15 қорғаныс әр деңгейге'},T.keep+'-деңгей','',)}
+      ${Object.keys(BUILD).map(k=>card('b',k,BUILD[k],cnt(T,k),BUILD[k].max)).join('')}</div>`;
+    if(T.keep>=3) menu=menu.replace('💰 undefined','—');
+  }
+  if(G.tab==='army'){
+    menu=`<p class="small">Әскер орны: ${unitTotal(T)}/${unitCap(T)}. Монетаға 1 жауынгер, есеп шығарсаң — ${'2'} жауынгер (катапульта 1). Садақшы → найзашыны, найзашы → атты әскерді, атты әскер → садақшыны жеңеді.</p>
+      <div class="cards">${Object.keys(UNITS).map(k=>card('u',k,UNITS[k],T.u[k],0,` (+${UNITS[k].give})`)).join('')}</div>`;
+  }
+  if(G.tab==='gold'){
+    menu=`<p class="small">Есеп шығарып монета табыңыз. Қате жауаптан кейін 8 секунд күтесіз.</p>
+      <div class="cards">${[1,2,3].map(t=>`<div class="bc"><div class="bh"><span class="bic">📜</span><div><b>${TIER_N[t][0].toUpperCase()+TIER_N[t].slice(1)} есеп</b><div class="small">интеграл, туынды, теңдеулер жүйесі, аудан</div></div><span class="cntb gold">+${REWARD[t]} 💰</span></div>
+        <button class="btn blue" data-act="pgold" data-t="${t}" ${!act||cool?'disabled':''}>Есеп шығару</button></div>`).join('')}</div>`;
+  }
+  $('#app').innerHTML=`
+    <div class="top ctop" id="ctop"></div>
+    <div class="wrapC">
+      ${banner}
+      <div class="islwrap" id="myisl"></div>
+      <div class="statline">🛡 Қорғаныс ${defRaw(T)} · ⚔ Әскер ${unitTotal(T)}/${unitCap(T)} (🏹${T.u.a} 🔱${T.u.s} 🐎${T.u.c} 🪨${T.u.k}) · ✔ Есеп ${T.solved} <span class="cdn"></span></div>
+      <div class="tabs">
+        <button class="tab ${G.tab==='build'?'on':''}" data-act="tab" data-t="build">🏗 Құрылыс</button>
+        <button class="tab ${G.tab==='army'?'on':''}" data-act="tab" data-t="army">⚔ Әскер</button>
+        <button class="tab ${G.tab==='gold'?'on':''}" data-act="tab" data-t="gold">📜 Есеп → 💰</button>
+      </div>
+      <div class="box">${menu}</div>
+    </div>`;
+  renderCapTop();
+  const cv=islandInto($('#myisl'),T,{sel:G.sel});
+  if(cv) cv.addEventListener('click',ev=>{ if(!canAct()) return; const p=pickTile(cv,ev,T); if(!p) return;
+    const T2=terrain(T.i+1); if(!buildable(T2,p[0],p[1])||occupied(T,p[0],p[1])){ toast('Бұл жерге салуға болмайды','bad'); return; }
+    G.sel=(G.sel&&G.sel[0]===p[0]&&G.sel[1]===p[1])?null:p; G.tab='build'; renderCap(); });
+}
+
+/* --- ереже --- */
+function showRules(){
+  $('#modal').innerHTML=`<div class="overlay" data-act="mclose"><div class="box wide" onclick="event.stopPropagation()"><h2>Ойын ережесі</h2>
+  <p class="sub"><b>Мақсат:</b> 8 патшалықтың соңғы тірі қалғаны болу. Әр раунд: құрылыс (таймер) → кездейсоқ жұптар шайқасады → жеңілген шығады (8 → 4 → 2 → 1).</p>
+  <p class="sub"><b>Ресурс:</b> есеп шығарып монета табасыз (оңай +15, орта +25, қиын +40) немесе құрылысты/әскерді тікелей есеп шығарып аласыз. Қате жауап — 8 секунд күту. Алтын кеніші әр 20 секунд сайын +8 монета береді.</p>
+  <table class="tbl"><tr><th>Құрылыс</th><th>Баға</th><th>немесе есеп</th><th>Әсері</th></tr>
+  <tr><td>🏰 Қамал 2/3-деңгей</td><td>60 / 100</td><td>қиын</td><td>+15 қорғаныс әр деңгейге</td></tr>
+  ${Object.values(BUILD).map(b=>`<tr><td>${b.ic} ${b.n} (макс ${b.max})</td><td>${b.cost}</td><td>${TIER_N[b.tier]}</td><td>${b.desc}</td></tr>`).join('')}</table>
+  <table class="tbl mt"><tr><th>Әскер</th><th>Баға (1 дана)</th><th>немесе есеп</th><th>Күші</th></tr>
+  ${Object.values(UNITS).map(u=>`<tr><td>${u.ic} ${u.n}</td><td>${u.cost}</td><td>${TIER_N[u.tier]} → +${u.give}</td><td>${u.pow} · ${u.desc}</td></tr>`).join('')}</table>
+  <p class="sub mt"><b>Шайқас:</b> күш = әскер + қорғаныс. Садақшы, найзашы, атты әскер «тас–қайшы–қағаз» сияқты: жауыңның құрамында жеңетін түрің көп болса +40% дейін, жеңілетін түрің көп болса −40% дейін. Жаудың әр катапультасы қорғанысыңды 12-ге азайтады және бір қабырғаңды бұзады. Жеңімпаз әскерінің бір бөлігін жоғалтады.</p>
+  <p class="sub"><b>Ойын теориясы:</b> бұл — нөлдік сомалы ойын: біреудің жеңісі — екіншінің жеңілісі. Қарсыластың не жинағанын көрмей шешім қабылдайсыз (толық емес ақпарат). Әскер түрлері бір-бірін жеңетіндіктен, таза стратегияда ер нүкте жоқ — тиімдісі аралас стратегия. Ресурсты қорғаныс пен шабуылға бөлу — нағыз стратегиялық таңдау.</p>
+  <div class="row mt"><button class="btn green" data-act="mclose">Жабу</button></div></div></div>`;
+}
+
+/* --- демо жолағы --- */
+function renderDemoBar(){
+  const el=$('#demobar'); if(!G.demo){ el.innerHTML=''; return; }
+  el.innerHTML=`<div class="demobar"><b>ДЕМО:</b>
+    <button class="btn sm ${G.role==='admin'?'green':'dark'}" data-act="demo-admin">Админ</button>
+    ${NAMES.map((n,i)=>`<button class="btn sm ${G.role==='cap'&&G.demoCap===i?'green':'dark'}" data-act="demo-cap" data-i="${i}">${i+1}</button>`).join('')}
+    <span class="small">(1–8 — капитан ретінде кіру)</span></div>`;
+}
+
+/* ================= ОҚИҒАЛАР ================= */
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]'); if(!b) return;
+  const a=b.dataset.act, d=b.dataset;
+  if(a==='mclose'){ if(e.target===b||b.tagName==='BUTTON'){ $('#modal').innerHTML=''; } return; }
+  if(a==='rules') return showRules();
+  if(a==='demo'){ startDemo(); return; }
+  if(a==='demo-admin'){ $('#app').innerHTML=''; G.ck=null; G.role='admin'; G.uid='demo-admin'; render(); return; }
+  if(a==='demo-cap'){ $('#app').innerHTML=''; G.ck=null; G.role='cap'; G.demoCap=+d.i; G.uid='demo-cap-'+d.i; G.my=null; G.me=null; G.sel=null; onData(); return; }
+  // админ
+  if(a==='start') return startGame();
+  if(a==='endbuild') return endBuild();
+  if(a==='next') return nextRound();
+  if(a==='crown') return crown();
+  if(a==='reset'){ if(b.dataset.armed){ resetGame(false); } else { b.dataset.armed='1'; b.textContent='Растау?'; setTimeout(()=>{b.textContent='Жаңа ойын';delete b.dataset.armed;},3000); } return; }
+  if(a==='freecap'){ if(b.dataset.armed){ resetGame(true); } else { b.dataset.armed='1'; b.textContent='Растау?'; setTimeout(()=>{b.textContent='Капитандарды босату';delete b.dataset.armed;},3000); } return; }
+  if(a==='kick'){ e.stopPropagation(); const t=clone(G.teams[+d.i]); t.captain=null; writeTeam(t); return; }
+  if(a==='detail') return showDetail(+d.i);
+  if(a==='fight') return fight(+d.i);
+  if(a==='bconfirm') return confirmBattle();
+  // капитан
+  if(a==='claim') return claim(+d.i);
+  if(a==='tab'){ G.tab=d.t; return renderCap(); }
+  if(a==='unsel'){ G.sel=null; return renderCap(); }
+  if(a==='bc') return buyCoins(d.k,d.key==='null'?null:d.key);
+  if(a==='bp') return buyProblem(d.k,d.key==='null'?null:d.key);
+  if(a==='pgold'){ if(!canAct()) return; if(Date.now()<G.cool) return; return openProblem(+d.t,{kind:'coins'}); }
+  if(a==='pans') return answer(+d.i);
+  if(a==='pclose') return closeProblem();
+});
+
+/* ================= ІСКЕ ҚОСУ ================= */
+function startDemo(){
+  G.demo=true; G.db=MockDB(); G.role='admin'; G.uid='demo-admin'; G.loaded={s:false,t:false};
+  subscribe();
+}
+function uidLocal(){
+  try{ let u=localStorage.getItem('sp_uid'); if(!u){ u='u'+Math.random().toString(36).slice(2,12); localStorage.setItem('sp_uid',u); } return u; }
+  catch(e){ return 'u'+Math.random().toString(36).slice(2,12); }
+}
+function init(){
+  const h=location.hash;
+  if(h==='#demo'){ startDemo(); return; }
+  if(!window.firebase){ $('#app').innerHTML='<div class="box center"><h2>Жүктелмеді</h2><p class="sub">Firebase кітапханасы ашылмады. Бетті жаңартыңыз.</p></div>'; return; }
+  $('#app').innerHTML='<div class="box center"><h2>⚔ Сегіз Патшалық</h2><p class="sub">Серверге қосылуда…</p></div>';
+  const app=firebase.initializeApp(FB_CONFIG);
+  G.db=FireDB(firebase);
+  G.uid=uidLocal();
+  G.role = h==='#admin-'+ADMIN_KEY ? 'admin' : 'cap';
+  subscribe();
+}
+window.addEventListener('hashchange',()=>location.reload());
+init();
+
+</script>
+</body>
+</html>
