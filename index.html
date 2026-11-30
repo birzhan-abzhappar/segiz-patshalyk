@@ -758,9 +758,23 @@ async function nextRound(){
   beep('build');
 }
 async function crown(){ const w=G.teams.find(t=>t.alive); await writeState({phase:'end',champ:w?w.i:null}); beep('win'); }
-async function resetGame(freeCaps){
-  for(const t of G.teams){ const f=freshTeam(t.i,freeCaps?{name:t.name}:t); if(freeCaps) f.captain=null; await writeTeam(f); }
-  await writeState(defState());
+async function resetGame(full){
+  $('#modal').innerHTML='';
+  for(const t of G.teams){ const f=full?freshTeam(t.i):freshTeam(t.i,t); await writeTeam(f); }
+  G.ak={}; await writeState(defState());
+  toast(full?'🧹 Бәрі тазаланды — капитандар қайта кіреді':'🔁 Жаңа ойын — капитандар сол күйінде','good');
+}
+function askReset(){
+  $('#modal').innerHTML=`<div class="overlay" data-act="mclose"><div class="box">
+    <h2>Жаңа ойын бастау</h2>
+    <p class="sub">Қай түрін қалайсыз?</p>
+    <div class="cards">
+      <div class="bc"><b>🧹 Толық тазалау</b><div class="small">Барлық капитан шығарылады, атаулар бастапқы күйге қайтады, ұпайлар нөлденеді. Студенттер QR арқылы қайта кіреді. Жаңа сабаққа осыны таңдаңыз.</div>
+        <button class="btn red" data-act="reset-full">Толық тазалау</button></div>
+      <div class="bc"><b>🔁 Сол капитандармен қайта</b><div class="small">Капитандар мен атаулар қалады, ал қамал, әскер, монета нөлденеді.</div>
+        <button class="btn" data-act="reset-keep">Қайта бастау</button></div>
+    </div>
+    <div class="row mt"><button class="btn sm dark" data-act="mclose">Болдырмау</button></div></div></div>`;
 }
 function fight(mi){
   const m=G.state.matches[mi]; const A=clone(G.teams[m.a]), B=clone(G.teams[m.b]);
@@ -890,7 +904,7 @@ function renderAdmin(){
     ctrl= all ? (aliveN<=1 ? `<button class="btn green" data-act="crown">👑 Жеңімпазды жариялау</button>`
                          : `${durSel(3)} <button class="btn green" data-act="next">▶ Келесі раунд (құрылыс)</button>`)
               : `<span class="small">Әр жұптың «Шайқас» батырмасын басыңыз</span>`; }
-  if(ph==='end') ctrl=``;
+  if(ph==='end') ctrl=`<button class="btn red" data-act="reset">🔁 Жаңа ойын</button>`;
   const matches = ph==='battle' ? `<div class="box mt"><h2>${S.round}-раунд шайқастары</h2>${S.matches.map((m,i)=>{
       const A=G.teams[m.a], B=m.b!=null?G.teams[m.b]:null;
       if(!B) return `<div class="match done">${dot(A)}${esc(A.name)} <span class="small">— жұбы жоқ, келесі раундқа өтеді</span></div>`;
@@ -925,8 +939,7 @@ function renderAdmin(){
   part('amatch',[ph,S.round,S.matches,G.teams.map(t=>t.name)],matches);
   part('alog',[ph,S.log],`<div class="box mt"><div class="row"><h2 style="flex:1">Шайқас шежіресі</h2>
         <button class="btn sm dark" data-act="rules">Ереже</button>
-        <button class="btn sm red" data-act="reset">Жаңа ойын</button>
-        ${ph==='lobby'?'<button class="btn sm red" data-act="freecap">Капитандарды босату</button>':''}</div>
+        <button class="btn sm red" data-act="reset">Жаңа ойын</button></div>
         <div class="side-list">${(S.log||[]).slice().reverse().map(l=>`<div>${esc(l)}</div>`).join('')||'<div class="small">Әзірге шайқас болған жоқ.</div>'}</div>
         <p class="small mt">✕ батырмасы — капитанды босату (телефоны ауысса, жаңа телефоннан сол патшалықты қайта таңдайды).</p></div>`);
 }
@@ -934,7 +947,7 @@ const capURL = () => location.origin+location.pathname;
 const dot = t => `<span class="dot" style="background:${t.color}"></span>`;
 function showDetail(i){
   const t=G.teams[i];
-  $('#modal').innerHTML=`<div class="overlay" data-act="mclose"><div class="box wide" onclick="event.stopPropagation()">
+  $('#modal').innerHTML=`<div class="overlay" data-act="mclose"><div class="box wide">
     <div class="row"><h2 style="flex:1">${dot(t)}${esc(t.name)}</h2><button class="btn sm dark" data-act="mclose">✕</button></div>
     <div id="detisl" class="detisl"></div>
     <table class="tbl"><tr><th>💰 Монета</th><th>✔ Шешілген</th><th>✘ Қате</th><th>🏰 Қамал</th><th>🛡 Қорғаныс</th></tr>
@@ -1040,7 +1053,7 @@ function renderCap(){
 
 /* --- ереже --- */
 function showRules(){
-  $('#modal').innerHTML=`<div class="overlay" data-act="mclose"><div class="box wide" onclick="event.stopPropagation()"><h2>Ойын ережесі</h2>
+  $('#modal').innerHTML=`<div class="overlay" data-act="mclose"><div class="box wide"><h2>Ойын ережесі</h2>
   <p class="sub"><b>Мақсат:</b> 8 патшалықтың соңғы тірі қалғаны болу. Әр раунд: құрылыс (таймер) → кездейсоқ жұптар шайқасады → жеңілген шығады (8 → 4 → 2 → 1).</p>
   <p class="sub"><b>Ресурс:</b> есеп шығарып монета табасыз (оңай +15, орта +25, қиын +40) немесе құрылысты/әскерді тікелей есеп шығарып аласыз. Қате жауап — 8 секунд күту. Алтын кеніші әр 20 секунд сайын +8 монета береді.</p>
   <table class="tbl"><tr><th>Құрылыс</th><th>Баға</th><th>немесе есеп</th><th>Әсері</th></tr>
@@ -1076,8 +1089,9 @@ document.addEventListener('click',e=>{
   if(a==='endbuild') return endBuild();
   if(a==='next') return nextRound();
   if(a==='crown') return crown();
-  if(a==='reset'){ if(b.dataset.armed){ resetGame(false); } else { b.dataset.armed='1'; b.textContent='Растау?'; setTimeout(()=>{b.textContent='Жаңа ойын';delete b.dataset.armed;},3000); } return; }
-  if(a==='freecap'){ if(b.dataset.armed){ resetGame(true); } else { b.dataset.armed='1'; b.textContent='Растау?'; setTimeout(()=>{b.textContent='Капитандарды босату';delete b.dataset.armed;},3000); } return; }
+  if(a==='reset') return askReset();
+  if(a==='reset-full') return resetGame(true);
+  if(a==='reset-keep') return resetGame(false);
   if(a==='kick'){ e.stopPropagation(); const t=clone(G.teams[+d.i]); t.captain=null; writeTeam(t); return; }
   if(a==='detail') return showDetail(+d.i);
   if(a==='fight') return fight(+d.i);
