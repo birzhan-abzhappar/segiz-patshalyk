@@ -111,11 +111,18 @@ canvas.isl{width:100%;display:block;image-rendering:pixelated}
 .toast{background:#000;border:3px solid var(--line);padding:8px 14px;font-size:14px;animation:tin .2s steps(3)}
 .toast.good{border-color:var(--green);color:var(--green)} .toast.bad{border-color:var(--red);color:var(--red)}
 @keyframes tin{from{transform:translateY(-10px);opacity:0}}
-.demobar{position:fixed;left:0;right:0;bottom:0;z-index:40;background:#000;border-top:4px solid var(--line);padding:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:center}
+.demobar{position:fixed;left:0;right:0;bottom:0;z-index:70;background:#000;border-top:4px solid var(--line);padding:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:center}
 @media(max-width:600px){.opts{grid-template-columns:1fr}.prob .qt{font-size:21px}.logo{font-size:18px}}
 .joinbox{display:flex;gap:18px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
 .qr{background:#fff;padding:10px;border:4px solid #000;min-width:200px;min-height:200px}
 .joinurl{font-size:22px;color:var(--gold);background:#000;padding:8px 12px;border:3px solid var(--line);word-break:break-all;margin:8px 0}
+.mlist{display:flex;flex-direction:column;gap:6px;margin:8px 0}
+.mrow{display:flex;align-items:center;gap:8px;background:var(--panel2);border:3px solid #000;padding:6px 8px;font-size:14px;flex-wrap:wrap}
+.teambox{margin-bottom:10px}
+.opt.picked{background:#1d3f6a;border-color:var(--blue)}
+.cdown{font-size:20px;color:var(--gold);background:#000;padding:2px 8px;border:3px solid var(--line)}
+.prob .ans{margin-top:8px;padding:6px 10px;background:#0d2a12;border:3px solid #2f7a35;color:#8bf08a;font-size:18px}
+.tag.indef{background:#f2c26b}.tag.lim{background:#c9a0ff}.tag.set{background:#ff9fc4}
 </style>
 </head>
 <body>
@@ -252,8 +259,98 @@ const QG = (function(){
         v:{e:`integrate(${k*k}-x**2,(x,-${k},${k}))`,a:fpy(ans)}}; }
   ];
 
-  const BANK={int:INT,der:DER,sys:SYS,area:AREA};
-  const CATS={int:'Интеграл',der:'Туынды',sys:'Теңдеулер жүйесі',area:'Геометриялық аудан'};
+
+  /* ---------- көмекші: бөлшек коэффициентті мүше ---------- */
+  function termF(f,p,first){
+    const neg=f.n<0, a={n:Math.abs(f.n),d:f.d};
+    const co = (a.n===1&&a.d===1&&p>0) ? '' : a.d===1 ? String(a.n) : `(${a.n}/${a.d})`;
+    return (first?(neg?'−':''):(neg?' − ':' + '))+co+pw(p);
+  }
+  const polyF=ts=>{ let s=''; ts.filter(([f])=>f.n!==0).forEach(([f,p],i)=>{ s+=termF(f,p,i===0); }); return s||'0'; };
+  const pyF=ts=>ts.map(([f,p])=>`Rational(${f.n},${f.d})*x**${p}`).join('+')||'0';
+  const C=s=>s+' + C';
+
+  /* ---------- АНЫҚТАЛМАҒАН ИНТЕГРАЛ ---------- */
+  const INDEF=[
+    ()=>{ const a=ri(2,6), n=ri(1,4);
+      const ans=C(polyF([[F(a,n+1),n+1]]));
+      return {q:`∫ ${a}x${n===1?'':sup(n)} dx = ?`, ...optsStr(ans,[C(polyF([[F(a*n),n-1]])),C(polyF([[F(a),n+1]])),C(polyF([[F(a,n),n]])),C(polyF([[F(a,n+1),n]]))]),
+        v:{anti:pyF([[F(a,n+1),n+1]]),f:`${a}*x**${n}`}}; },
+    ()=>{ const t=ri(0,3), k=ri(2,6);
+      if(t===0){ const a=pick([3,6,9]), b=pick([2,4,-2,6]), c=ri(1,5);
+        const ans=C(polyF([[F(a,3),3],[F(b,2),2],[F(c),1]]));
+        return {q:`∫ (${poly([[a,2],[b,1],[c,0]])}) dx = ?`, ...optsStr(ans,[C(polyF([[F(a),3],[F(b),2],[F(c),1]])),C(poly([[2*a,1],[b,0]])),C(polyF([[F(a,3),3],[F(b,2),2]])),C(polyF([[F(a,2),3],[F(b,2),2],[F(c),1]]))]),
+          v:{anti:pyF([[F(a,3),3],[F(b,2),2],[F(c),1]]),f:pypoly([[a,2],[b,1],[c,0]])}}; }
+      if(t===1) return {q:`∫ ${k}·cos x dx = ?`, ...optsStr(C(`${k} sin x`),[C(`−${k} sin x`),C(`${k} cos x`),C(`−${k} cos x`)]), v:{anti:`${k}*sin(x)`,f:`${k}*cos(x)`}};
+      if(t===2) return {q:`∫ ${k}eˣ dx = ?`, ...optsStr(C(`${k}eˣ`),[C(`${k}xeˣ`),C(`eˣ`),C(`${k}eˣ⁺¹`)]), v:{anti:`${k}*exp(x)`,f:`${k}*exp(x)`}};
+      return {q:`∫ (${k}/x) dx = ?`, ...optsStr(C(`${k} ln|x|`),[C(`−${k}/x²`),C(`${k}x`),C(`ln|${k}x|/${k}`)]), v:{anti:`${k}*log(x)`,f:`${k}/x`}}; },
+    ()=>{ const t=ri(0,2), k=ri(2,5);
+      if(t===0) return {q:`∫ sin(${k}x) dx = ?`, ...optsStr(C(`−(1/${k})cos(${k}x)`),[C(`(1/${k})cos(${k}x)`),C(`−${k}cos(${k}x)`),C(`${k}cos(${k}x)`)]), v:{anti:`-cos(${k}*x)/${k}`,f:`sin(${k}*x)`}};
+      if(t===1) return {q:`∫ e^(${k}x) dx = ?`, ...optsStr(C(`(1/${k})e^(${k}x)`),[C(`${k}e^(${k}x)`),C(`e^(${k}x)`),C(`(1/${k})eˣ`)]), v:{anti:`exp(${k}*x)/${k}`,f:`exp(${k}*x)`}};
+      const b=ri(1,5);
+      return {q:`∫ (${k}x + ${b})² dx = ?`, ...optsStr(C(`(${k}x + ${b})³/${3*k}`),[C(`(${k}x + ${b})³/3`),C(`${2*k}(${k}x + ${b})`),C(`${k}(${k}x + ${b})³/3`)]), v:{anti:`(${k}*x+${b})**3/${3*k}`,f:`(${k}*x+${b})**2`}}; }
+  ];
+
+  /* ---------- ФУНКЦИЯНЫҢ ШЕГІ ---------- */
+  const L=(to,body)=>`lim (x → ${to})  ${body} = ?`;
+  const num=n=>n<0?'−'+(-n):String(n);
+  const LIM=[
+    ()=>{ const a=ri(-3,4), b=ri(2,6), c=ri(-5,6);
+      if(Math.random()<.5){ const ans=F(b*a+c);
+        return {q:L(num(a),`(${poly([[b,1],[c,0]])})`), ...optsFrac(ans,[F(b+c),F(a+c),F(b*a),F(b*a-c)]), v:{e:`limit(${b}*x+(${c}),x,${a})`,a:fpy(ans)}}; }
+      const ans=F(a*a+c);
+      return {q:L(num(a),`(${poly([[1,2],[c,0]])})`), ...optsFrac(ans,[F(2*a+c),F(a*a),F(a+c),F(-a*a+c)]), v:{e:`limit(x**2+(${c}),x,${a})`,a:fpy(ans)}}; },
+    ()=>{ const t=ri(0,2);
+      if(t===0){ const a=ri(1,6); const ans=F(2*a);
+        return {q:L(a,`(x² − ${a*a}) / (x − ${a})`), ...optsFrac(ans,[F(0),F(a),F(a*a)]), v:{e:`limit((x**2-${a*a})/(x-${a}),x,${a})`,a:fpy(ans)}}; }
+      if(t===1){ const a=ri(1,6), b=ri(1,9), c=ri(1,5), d=ri(1,9); const ans=F(a,c);
+        return {q:L('∞',`(${a===1?'':a}x² + ${b}) / (${c===1?'':c}x² + ${d})`), ...optsFrac(ans,[F(b,d),F(0),F(a*d,b*c===0?1:b*c),F(c,a)]), v:{e:`limit((${a}*x**2+${b})/(${c}*x**2+${d}),x,oo)`,a:fpy(ans)}}; }
+      const k=ri(2,7); const ans=F(k);
+      return {q:L(0,`sin(${k}x) / x`), ...optsFrac(ans,[F(1),F(0),F(1,k)]), v:{e:`limit(sin(${k}*x)/x,x,0)`,a:fpy(ans)}}; },
+    ()=>{ const t=ri(0,3), k=ri(2,5);
+      if(t===0){ const a=ri(1,4); const ans=F(3*a*a);
+        return {q:L(a,`(x³ − ${a**3}) / (x − ${a})`), ...optsFrac(ans,[F(a*a),F(3*a),F(0)]), v:{e:`limit((x**3-${a**3})/(x-${a}),x,${a})`,a:fpy(ans)}}; }
+      if(t===1){ const ans=F(k);
+        return {q:L(0,`(e^(${k}x) − 1) / x`), ...optsFrac(ans,[F(1),F(0),F(k*k)]), v:{e:`limit((exp(${k}*x)-1)/x,x,0)`,a:fpy(ans)}}; }
+      if(t===2){ const ans=F(k*k,2);
+        return {q:L(0,`(1 − cos(${k}x)) / x²`), ...optsFrac(ans,[F(k*k),F(k,2),F(0)]), v:{e:`limit((1-cos(${k}*x))/x**2,x,0)`,a:fpy(ans)}}; }
+      return {q:L('∞',`(1 + ${k}/x)ˣ`), ...optsStr(`e${sup(k)}`,['1','∞',`e^(1/${k})`]), v:{e:`limit((1+${k}/x)**x,x,oo)`,a:`exp(${k})`}}; }
+  ];
+
+  /* ---------- ЖИЫНДАР ---------- */
+  const setS=a=>a.length?'{'+a.slice().sort((p,q)=>p-q).join('; ')+'}':'∅';
+  const pySet=a=>'['+a.slice().sort((p,q)=>p-q).join(',')+']';
+  const rset=(n,from=1,to=9)=>shuf([...Array(to-from+1)].map((_,i)=>i+from)).slice(0,n);
+  function shuf(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+  const U=(A,B)=>[...new Set([...A,...B])], I=(A,B)=>A.filter(x=>B.includes(x)), D=(A,B)=>A.filter(x=>!B.includes(x));
+  function twoSets(){ let A,B; do{ A=rset(ri(3,5)); B=rset(ri(3,5)); }while(!I(A,B).length || I(A,B).length===Math.min(A.length,B.length)); return [A,B]; }
+  function setOpts(ans,cands){ const seen=new Set([setS(ans)]), out=[];
+    for(const c of cands){ const s=setS(c); if(!seen.has(s)){seen.add(s);out.push(s);} if(out.length===3)break; }
+    let k=1; while(out.length<3){ const c=U(ans,[ (Math.max(0,...ans)+k)%10||10 ]); const s=setS(c); if(!seen.has(s)){seen.add(s);out.push(s);} k++; }
+    return {a:setS(ans),opts:[setS(ans),...out]}; }
+  const SET=[
+    ()=>{ const [A,B]=twoSets();
+      if(Math.random()<.5) return {q:`A = ${setS(A)},  B = ${setS(B)}.   A ∪ B = ?`, ...setOpts(U(A,B),[I(A,B),A,B,D(A,B)]), v:{py:`sorted(set(${pySet(A)})|set(${pySet(B)}))`,a:pySet(U(A,B))}};
+      return {q:`A = ${setS(A)},  B = ${setS(B)}.   A ∩ B = ?`, ...setOpts(I(A,B),[U(A,B),D(A,B),D(B,A),A]), v:{py:`sorted(set(${pySet(A)})&set(${pySet(B)}))`,a:pySet(I(A,B))}}; },
+    ()=>{ const t=ri(0,2);
+      if(t===0){ const [A,B]=twoSets();
+        return {q:`A = ${setS(A)},  B = ${setS(B)}.   A \\ B = ?`, ...setOpts(D(A,B),[D(B,A),I(A,B),U(A,B),A]), v:{py:`sorted(set(${pySet(A)})-set(${pySet(B)}))`,a:pySet(D(A,B))}}; }
+      if(t===1){ const r=ri(2,6), p=r+ri(3,9), q=r+ri(3,9); const ans=F(p+q-r);
+        return {q:`n(A) = ${p},  n(B) = ${q},  n(A ∩ B) = ${r}.   n(A ∪ B) = ?`, ...optsFrac(ans,[F(p+q),F(p+q+r),F(p+q-2*r)]), v:{py:`${p}+${q}-${r}`,a:`${p+q-r}`}}; }
+      const n=ri(3,6), A=rset(n); const ans=F(2**n);
+      return {q:`${setS(A)} жиынының барлық ішкі жиындарының саны қанша?`, ...optsFrac(ans,[F(n*n),F(2*n),F(2**n-1)]), v:{py:`2**${n}`,a:`${2**n}`}}; },
+    ()=>{ const t=ri(0,2);
+      if(t===0){ const b=ri(3,8), m=b+ri(4,10), f=b+ri(4,10), N=m+f-b+ri(2,8); const ans=F(N-(m+f-b));
+        return {q:`Сыныпта ${N} оқушы бар. ${m} оқушы математиканы, ${f} оқушы физиканы, ал ${b} оқушы екеуін де ұнатады. Екеуін де ұнатпайтын қанша оқушы бар?`,
+          ...optsFrac(ans,[F(N-m-f+2*b),F(b),F(N-(m+f)+2*b+1),F(N-m)]), v:{py:`${N}-(${m}+${f}-${b})`,a:`${N-(m+f-b)}`}}; }
+      if(t===1){ const A=rset(ri(2,4)), B=rset(ri(2,4)); const ans=F(A.length*B.length);
+        return {q:`A = ${setS(A)},  B = ${setS(B)}.   A × B жиынында неше элемент бар?`, ...optsFrac(ans,[F(A.length+B.length),F(2**(A.length+B.length)),F(A.length*B.length*2)]), v:{py:`len(${pySet(A)})*len(${pySet(B)})`,a:`${A.length*B.length}`}}; }
+      const n=ri(3,6), A=rset(n); const ans=F(2**n-1);
+      return {q:`${setS(A)} жиынының меншікті ішкі жиындарының саны қанша (жиынның өзінен басқа)?`, ...optsFrac(ans,[F(2**n),F(n),F(2**n-2)]), v:{py:`2**${n}-1`,a:`${2**n-1}`}}; }
+  ];
+
+  const BANK={int:INT,indef:INDEF,der:DER,lim:LIM,sys:SYS,area:AREA,set:SET};
+  const CATS={int:'Анықталған интеграл',indef:'Анықталмаған интеграл',der:'Туынды',lim:'Функцияның шегі',sys:'Теңдеулер жүйесі',area:'Геометриялық аудан',set:'Жиындар'};
   function make(tier,cat){
     cat=cat||pick(Object.keys(BANK));
     const o=BANK[cat][tier-1]();
@@ -600,21 +697,34 @@ function animateBattle(cv,A,B,winA,done){
 }
 
 /* ================= ДЕРЕКҚОР (нақты немесе демо) ================= */
-function MockDB(){
-  const store=new Map(), subs=[];
-  const snap=p=>{const d=store.get(p);return {id:p.split('/').pop(),exists:!!d,data:()=>d?clone(d):undefined,metadata:{fromCache:false,hasPendingWrites:false}};};
-  const col=cp=>[...store.keys()].filter(k=>k.startsWith(cp+'/')&&k.split('/').length===cp.split('/').length+1).sort().map(snap);
-  const fire=s=>{ if(s.k==='d') s.fn(snap(s.p)); else { const docs=col(s.p); s.fn({docs,size:docs.length,empty:!docs.length,docChanges:()=>[],metadata:{fromCache:false,hasPendingWrites:false}}); } };
-  const notify=()=>setTimeout(()=>subs.slice().forEach(fire),0);
-  const doc=p=>({id:p.split('/').pop(),path:p,get:async()=>snap(p),
-    set:async d=>{store.set(p,clone(d));notify();}, update:async d=>{store.set(p,{...store.get(p),...clone(d)});notify();},
-    delete:async()=>{store.delete(p);notify();}, acquire:async()=>({acquired:true}),
-    txn:async f=>{const cur=store.get(p);const nv=f(cur?clone(cur):null);if(nv===undefined)return {committed:false};store.set(p,clone(nv));notify();return {committed:true};},
-    onSnapshot:fn=>{const s={k:'d',p,fn};subs.push(s);setTimeout(()=>fire(s),0);return ()=>{const i=subs.indexOf(s);if(i>=0)subs.splice(i,1);};}});
-  const collection=p=>({path:p,doc:id=>doc(p+'/'+id),
-    get:async()=>{const docs=col(p);return {docs,size:docs.length,empty:!docs.length};},
-    onSnapshot:fn=>{const s={k:'c',p,fn};subs.push(s);setTimeout(()=>fire(s),0);return ()=>{const i=subs.indexOf(s);if(i>=0)subs.splice(i,1);};}});
-  return {doc,collection};
+/* Демо: жадтағы Firebase (RTDB сияқты: null мен бос объектілер жоғалады) */
+function MemFB(){
+  let tree={}; const ls=[];
+  const segs=p=>p.split('/').filter(Boolean);
+  function norm(v){ if(v==null) return null;
+    if(Array.isArray(v)){ const o={}; v.forEach((x,i)=>{const n=norm(x); if(n!==null)o[i]=n;}); return Object.keys(o).length?o:null; }
+    if(typeof v==='object'){ const o={}; for(const k in v){const n=norm(v[k]); if(n!==null)o[k]=n;} return Object.keys(o).length?o:null; }
+    return v; }
+  function out(v){ if(v===null||typeof v!=='object') return v; const ks=Object.keys(v);
+    if(ks.length&&ks.every(k=>/^\d+$/.test(k))&&Math.max(...ks.map(Number))<ks.length*2){ const a=[]; ks.forEach(k=>a[+k]=out(v[k])); return a; }
+    const o={}; ks.forEach(k=>o[k]=out(v[k])); return o; }
+  const getAt=p=>{let c=tree; for(const s of segs(p)){ if(c==null||typeof c!=='object') return null; c=c[s]; } return c===undefined?null:c;};
+  function setAt(p,v){ const ss=segs(p); let c=tree; for(let i=0;i<ss.length-1;i++){ if(!c[ss[i]]||typeof c[ss[i]]!=='object') c[ss[i]]={}; c=c[ss[i]]; }
+    const n=norm(v); if(n===null) delete c[ss[ss.length-1]]; else c[ss[ss.length-1]]=n; tree=norm(tree)||{}; }
+  function fire(){ ls.forEach(l=>{ const s=JSON.stringify(getAt(l.p)); if(s!==l.last){ l.last=s; const v=getAt(l.p); l.cb({val:()=>out(clone(v))}); } }); }
+  const later=()=>setTimeout(fire,0);
+  function ref(p){
+    if(p==='.info/serverTimeOffset') return {on:(e,cb)=>setTimeout(()=>cb({val:()=>0}),0),off(){}};
+    return {child:c=>ref(p+'/'+c),
+      on:(e,cb)=>{ ls.push({p,cb,last:undefined}); later(); return cb; },
+      off:(e,cb)=>{ const i=ls.findIndex(l=>l.cb===cb); if(i>=0) ls.splice(i,1); },
+      once:()=>Promise.resolve({val:()=>out(clone(getAt(p)))}),
+      set:v=>{ setAt(p,clone(v)); later(); return Promise.resolve(); },
+      update:v=>{ for(const k in v) setAt(p+'/'+k,clone(v[k])); later(); return Promise.resolve(); },
+      remove:()=>{ setAt(p,null); later(); return Promise.resolve(); },
+      transaction:fn=>{ const cur=out(getAt(p)); const nv=fn(cur==null?null:clone(cur)); if(nv===undefined) return Promise.resolve({committed:false}); setAt(p,nv); later(); return Promise.resolve({committed:true}); }};
+  }
+  return {database:()=>({ref:p=>ref(p||'')})};
 }
 
 /* Firebase Realtime Database адаптері (doc/collection интерфейсімен) */
@@ -656,7 +766,8 @@ function FireDB(fb){
 }
 
 /* ================= КҮЙ ================= */
-const G={db:null, demo:false, role:null, uid:null, owner:false, state:null, teams:[], loaded:{s:false,t:false},
+const G={db:null, demo:false, role:null, uid:null, owner:false, state:null, teams:[], loaded:{s:false,t:false,m:false,p:false},
+  members:NAMES.map(()=>({})), tprobs:NAMES.map(()=>null), ans:{}, seenRes:null, pk:null, finalizing:null,
   my:null, me:null, sel:null, tab:'build', writing:false, pending:false, cool:0, inc:0, noWrite:false,
   battle:null, unsub:[], autoEnding:false, isl:{} };
 const defState=()=>({phase:'lobby',round:0,endsAt:0,dur:5,matches:[],champ:null,log:[],live:null});
@@ -669,12 +780,21 @@ function teamsFromDocs(docs){
 }
 function subscribe(){
   G.unsub.forEach(u=>u()); G.unsub=[];
-  const timer=setTimeout(()=>{ if(!G.loaded.s||!G.loaded.t){ $('#app').innerHTML='<div class="box center"><h2>Байланыс баяу…</h2><p class="sub">Деректер әлі келмеді. Интернетті тексеріп, күте тұрыңыз.</p></div>'; } },10000);
-  G.unsub.push(G.db.doc('game/state').onSnapshot(s=>{ G.state=s.exists?{...defState(),...clone(s.data())}:defState(); G.loaded.s=true; if(G.loaded.t) clearTimeout(timer); onData(); }, e=>{ dbErr(e); }));
+  const ready=()=>G.loaded.s&&G.loaded.t&&G.loaded.m&&G.loaded.p;
+  const timer=setTimeout(()=>{ if(!ready()){ $('#app').innerHTML='<div class="box center"><h2>Байланыс баяу…</h2><p class="sub">Деректер әлі келмеді. Интернетті тексеріп, күте тұрыңыз.</p></div>'; } },10000);
+  G.unsub.push(G.db.doc('game/state').onSnapshot(s=>{ G.state=s.exists?{...defState(),...clone(s.data())}:defState(); G.loaded.s=true; if(ready()) clearTimeout(timer); onData(); }, e=>{ dbErr(e); }));
   G.unsub.push(G.db.collection('teams').onSnapshot(s=>{
-    G.teams=teamsFromDocs(s.docs); G.loaded.t=true; if(G.loaded.s) clearTimeout(timer);
+    G.teams=teamsFromDocs(s.docs); G.loaded.t=true; if(ready()) clearTimeout(timer);
     if(G.my!=null && !G.writing && !G.pending){ G.me=clone(G.teams[G.my]); }
     onData();
+  }, e=>{ dbErr(e); }));
+  G.unsub.push(G.db.collection('members').onSnapshot(s=>{
+    const arr=NAMES.map(()=>({})); s.docs.forEach(d=>{ const m=/^t(\d)$/.exec(d.id); if(m) arr[+m[1]]=clone(d.data()||{}); });
+    G.members=arr; G.loaded.m=true; if(ready()) clearTimeout(timer); onData();
+  }, e=>{ dbErr(e); }));
+  G.unsub.push(G.db.collection('tprob').onSnapshot(s=>{
+    const arr=NAMES.map(()=>null); s.docs.forEach(d=>{ const m=/^t(\d)$/.exec(d.id); if(m) arr[+m[1]]=clone(d.data()); });
+    G.tprobs=arr; G.loaded.p=true; if(ready()) clearTimeout(timer); onData();
   }, e=>{ dbErr(e); }));
 }
 function dbErr(e){ toast(e&&e.code==='permission'?'Firebase рұқсат бермеді (Rules мерзімі біткен болуы мүмкін)':'Байланыс қатесі: '+(e&&e.message||e&&e.code||'?'),'bad'); }
@@ -698,12 +818,24 @@ function saveMe(){
   })();
 }
 
+/* --- команда көмекшілері --- */
+const memList=i=>Object.entries(G.members[i]||{}).filter(([u,m])=>m&&m.name).map(([uid,m])=>({uid,...m})).sort((a,b)=>(a.at||0)-(b.at||0)||(a.uid<b.uid?-1:1));
+function votesFor(i,uid){ return memList(i).filter(m=>m.vote===uid).length; }
+function leaderOf(i){ const L=memList(i); if(!L.length) return null; let best=L[0].uid, bv=votesFor(i,best);
+  L.forEach(m=>{ const v=votesFor(i,m.uid); if(v>bv){ best=m.uid; bv=v; } }); return best; }
+function capOf(i){ const t=G.teams[i], M=G.members[i]||{}; return (t&&t.captain&&M[t.captain]) ? t.captain : leaderOf(i); }
+const capName=i=>{ const c=capOf(i); return c&&G.members[i][c]?G.members[i][c].name:null; };
+const isCap=()=>G.my!=null && capOf(G.my)===G.uid;
+const activeProb=i=>{ const P=G.tprobs[i]; return P&&!P.closed?P:null; };
+
 function onData(){
-  if(!G.loaded.s||!G.loaded.t) return;
+  if(!G.loaded.s||!G.loaded.t||!G.loaded.m||!G.loaded.p) return;
   if(G.role==='cap'){
-    const mine=G.teams.findIndex(t=>t.captain===G.uid);
-    if(mine>=0 && (G.my!==mine || !G.me)){ G.my=mine; G.me=clone(G.teams[mine]); }
-    if(mine<0 && G.my!=null && !G.writing && !G.pending){ G.my=null; G.me=null; }
+    const mine=G.members.findIndex(m=>m&&m[G.uid]);
+    const my=mine<0?null:mine;
+    if(my!==G.my){ G.my=my; G.me=my==null?null:clone(G.teams[my]); G.sel=null; }
+    if(G.my!=null && !G.me) G.me=clone(G.teams[G.my]);
+    if(isCap()) checkFinalize();
   }
   render();
 }
@@ -723,21 +855,25 @@ setInterval(()=>{
     G.autoEnding=true; endBuild().finally(()=>G.autoEnding=false);
   }
   // капитан: кен табысы
-  if(G.role==='cap' && G.me && G.state.phase==='build' && G.me.alive && !G.noWrite){
+  if(G.role==='cap' && G.me && G.state.phase==='build' && G.me.alive && isCap()){
     const m=cnt(G.me,'mine'); if(m>0){ G.inc++; if(G.inc>=20){ G.inc=0; G.me.coins+=8*m; saveMe(); toast('⛏ Кеннен +'+(8*m)+' 💰','good'); beep('coin'); renderCapTop(); } }
-    const cd=document.querySelectorAll('.cdn'); if(cd.length){ const left=Math.max(0,Math.ceil((G.cool-Date.now())/1000)); cd.forEach(e=>e.textContent=left?`⏳ ${left} с`:''); if(left===0&&G.coolShown){G.coolShown=false;renderCap();} }
+    checkFinalize();
   }
+  // команда есебінің кері санағы
+  if(G.role==='cap' && G.my!=null){ const P=activeProb(G.my);
+    document.querySelectorAll('.pcd').forEach(el=>{ el.textContent=P?Math.max(0,Math.ceil((P.at+PROB_SEC*1000-now())/1000))+' с':''; }); }
 },1000);
 
 /* ================= АДМИН ӘРЕКЕТТЕРІ ================= */
 async function startGame(){
   const dur=+($('#dur')?.value||5);
-  const claimed=G.teams.filter(t=>t.captain);
-  if(claimed.length<2 && !G.demo){ toast('Кемінде 2 капитан қосылуы керек','bad'); return; }
+  const withPeople=G.teams.filter(t=>memList(t.i).length>0);
+  if(withPeople.length<2){ toast('Кемінде 2 патшалықта ойыншы болуы керек','bad'); return; }
   for(const t of G.teams){
-    const f=freshTeam(t.i,t); if(!t.captain && !G.demo){ f.out=true; f.alive=false; }
-    if(!t.captain && G.demo){ f.out=true; f.alive=false; }
+    const f=freshTeam(t.i,t); f.captain=leaderOf(t.i);
+    if(!memList(t.i).length){ f.out=true; f.alive=false; f.captain=null; }
     await writeTeam(f);
+    await G.db.doc('tprob/t'+t.i).delete();
   }
   await writeState({phase:'build',round:1,endsAt:now()+dur*60000,dur,matches:[],champ:null,log:[]});
   beep('build');
@@ -760,18 +896,19 @@ async function nextRound(){
 async function crown(){ const w=G.teams.find(t=>t.alive); await writeState({phase:'end',champ:w?w.i:null}); beep('win'); }
 async function resetGame(full){
   $('#modal').innerHTML='';
-  for(const t of G.teams){ const f=full?freshTeam(t.i):freshTeam(t.i,t); await writeTeam(f); }
+  for(const t of G.teams){ const f=full?freshTeam(t.i):freshTeam(t.i,t); if(!full) f.captain=null; await writeTeam(f);
+    if(full) await G.db.doc('members/t'+t.i).delete(); await G.db.doc('tprob/t'+t.i).delete(); }
   G.ak={}; await writeState(defState());
-  toast(full?'🧹 Бәрі тазаланды — капитандар қайта кіреді':'🔁 Жаңа ойын — капитандар сол күйінде','good');
+  toast(full?'🧹 Бәрі тазаланды — ойыншылар қайта кіреді':'🔁 Жаңа ойын — командалар сол күйінде','good');
 }
 function askReset(){
   $('#modal').innerHTML=`<div class="overlay" data-act="mclose"><div class="box">
     <h2>Жаңа ойын бастау</h2>
     <p class="sub">Қай түрін қалайсыз?</p>
     <div class="cards">
-      <div class="bc"><b>🧹 Толық тазалау</b><div class="small">Барлық капитан шығарылады, атаулар бастапқы күйге қайтады, ұпайлар нөлденеді. Студенттер QR арқылы қайта кіреді. Жаңа сабаққа осыны таңдаңыз.</div>
+      <div class="bc"><b>🧹 Толық тазалау</b><div class="small">Барлық ойыншы шығарылады, атаулар бастапқы күйге қайтады, ұпайлар нөлденеді. Студенттер QR арқылы қайта кіреді. Жаңа сабаққа осыны таңдаңыз.</div>
         <button class="btn red" data-act="reset-full">Толық тазалау</button></div>
-      <div class="bc"><b>🔁 Сол капитандармен қайта</b><div class="small">Капитандар мен атаулар қалады, ал қамал, әскер, монета нөлденеді.</div>
+      <div class="bc"><b>🔁 Сол командалармен қайта</b><div class="small">Ойыншылар мен атаулар қалады (капитан қайта сайланады), ал қамал, әскер, монета нөлденеді.</div>
         <button class="btn" data-act="reset-keep">Қайта бастау</button></div>
     </div>
     <div class="row mt"><button class="btn sm dark" data-act="mclose">Болдырмау</button></div></div></div>`;
@@ -803,24 +940,31 @@ async function confirmBattle(){
   await writeState({matches:ms,log,live:null});
 }
 
-/* ================= КАПИТАН ӘРЕКЕТТЕРІ ================= */
-async function claim(i){
-  const lobby=G.state.phase==='lobby';
-  const typed=($('#cname')?.value||'').trim().slice(0,22);
-  const ref=G.db.doc('teams/t'+i);
-  try{
-    const r=await ref.txn(cur=>{
-      if(cur && cur.captain && cur.captain!==G.uid) return undefined;
-      if(!lobby && (!cur || cur.out || cur.alive===false)) return undefined;
-      const t=cur?{...freshTeam(i),...cur,u:{...freshTeam(i).u,...(cur.u||{})},b:Array.isArray(cur.b)?cur.b:[]}:freshTeam(i);
-      t.captain=G.uid; if(lobby && typed) t.name=typed;
-      return t;
-    });
-    if(!r.committed){ toast('Бұл патшалық бос емес','bad'); return; }
-    G.my=null; G.me=null; beep('build'); toast('Сіз капитансыз!','good'); onData();
-  }catch(e){ dbErr(e); }
+/* ================= ОЙЫНШЫ ӘРЕКЕТТЕРІ ================= */
+const MAXM=6, PROB_SEC=60;
+function savedName(){ try{ return localStorage.getItem('sp_name')||''; }catch(e){ return ''; } }
+async function joinTeam(i){
+  const name=($('#pname')?.value||'').trim().slice(0,20);
+  if(!name){ toast('Алдымен атыңызды жазыңыз','bad'); $('#pname')?.focus(); return; }
+  try{ localStorage.setItem('sp_name',name); }catch(e){}
+  const lobby=G.state.phase==='lobby', T=G.teams[i];
+  if(!lobby && (!T.alive||T.out)){ toast('Бұл патшалық ойында жоқ','bad'); return; }
+  if(memList(i).length>=MAXM){ toast('Бұл патшалықта орын жоқ (6/6)','bad'); return; }
+  try{ await G.db.doc('members/t'+i+'/'+G.uid).set({name,vote:null,at:now()}); beep('build'); toast(`Сіз ${T.name} патшалығындасыз!`,'good'); }
+  catch(e){ dbErr(e); }
 }
-function canAct(){ return G.me && G.me.alive && G.state.phase==='build' && remain()>0 && !G.noWrite; }
+async function leaveTeam(){ if(G.my==null) return; const i=G.my; try{ await G.db.doc('members/t'+i+'/'+G.uid).delete(); }catch(e){ dbErr(e); } }
+async function myNodeSet(patch){
+  const me=G.members[G.my]&&G.members[G.my][G.uid]; if(!me) return;
+  try{ await G.db.doc('members/t'+G.my+'/'+G.uid).set({...me,...patch}); }catch(e){ dbErr(e); }
+}
+function vote(uid){ myNodeSet({vote:uid}); beep('coin'); }
+function renameKingdom(){
+  if(!isCap()||G.state.phase!=='lobby') return;
+  const v=($('#kname')?.value||'').trim().slice(0,22); if(!v) return;
+  G.me.name=v; saveMe(); toast('Атау сақталды','good'); renderCap();
+}
+function canAct(){ return G.me && G.me.alive && G.state.phase==='build' && remain()>0 && isCap(); }
 
 function checkBuy(kind,key){
   const T=G.me;
@@ -846,46 +990,97 @@ function buyCoins(kind,key){
 }
 function buyProblem(kind,key){
   if(!canAct()) return;
-  if(Date.now()<G.cool) return toast('Күте тұрыңыз…','bad');
   const err=checkBuy(kind,key); if(err) return toast(err,'bad');
-  openProblem(tierOf(kind,key),{kind,key});
+  startTeamProb(tierOf(kind,key),{kind,key});
 }
-function openProblem(tier,goal){
-  const q=QG.make(tier);
-  const goalTxt = goal.kind==='coins' ? `Сыйлық: +${REWARD[tier]} 💰`
-    : goal.kind==='b' ? `Сыйлық: ${BUILD[goal.key].ic} ${BUILD[goal.key].n} тегін салынады`
-    : goal.kind==='keep' ? `Сыйлық: 🏰 қамал ${G.me.keep+1}-деңгей`
-    : `Сыйлық: ${UNITS[goal.key].ic} +${UNITS[goal.key].give} ${UNITS[goal.key].n}`;
-  $('#modal').innerHTML=`<div class="overlay"><div class="box prob">
-    <div class="row"><span class="tag ${q.c}">${q.cn}</span><span class="tag t${tier}">${TIER_N[tier]}</span><span style="flex:1"></span><button class="btn sm dark" data-act="pclose">✕</button></div>
-    <div class="qt">${esc(q.q)}</div>
-    <div class="small">${goalTxt}</div>
-    <div class="opts">${q.opts.map((o,i)=>`<button class="opt" data-act="pans" data-i="${i}">${esc(o)}</button>`).join('')}</div>
-    <div id="pmsg"></div></div></div>`;
-  G.prob={q,tier,goal,done:false};
+async function startTeamProb(tier,goal){
+  if(!canAct()) return;
+  if(activeProb(G.my)) return toast('Командаңыз әлі алдыңғы есепті шығарып жатыр','bad');
+  const q=QG.make(tier), id='p'+Math.random().toString(36).slice(2,9);
+  const P={id,tier,goal:{kind:goal.kind,key:goal.key||''},q:{q:q.q,cn:q.cn,c:q.c,opts:q.opts,a:q.a},at:now(),closed:false,n:memList(G.my).length};
+  try{ await G.db.doc('tprob/t'+G.my).set(P); beep('coin'); }catch(e){ dbErr(e); }
 }
-function answer(i){
-  const P=G.prob; if(!P||P.done) return; P.done=true;
-  const ok=P.q.opts[i]===P.q.a;
-  document.querySelectorAll('.opt').forEach((b,j)=>{ if(P.q.opts[j]===P.q.a) b.classList.add('right'); else if(j===i) b.classList.add('wrong'); b.disabled=true; });
-  if(!G.me || !canAct()){ $('#pmsg').innerHTML='<div class="bad">Құрылыс уақыты бітті.</div>'; setTimeout(closeProblem,1500); return; }
-  if(ok){
-    G.me.solved++;
-    if(P.goal.kind==='coins'){ G.me.coins+=REWARD[P.tier]; toast(`✔ Дұрыс! +${REWARD[P.tier]} 💰`,'good'); beep('coin'); }
-    else { const err=checkBuy(P.goal.kind,P.goal.key); if(err){ G.me.coins+=REWARD[P.tier]; toast('Орын болмады, орнына +'+REWARD[P.tier]+' 💰','good'); } else applyBuy(P.goal.kind,P.goal.key,'problem'); }
-    $('#pmsg').innerHTML='<div class="good big">✔ Дұрыс!</div>';
-    saveMe(); setTimeout(closeProblem,900);
-  } else {
-    G.me.wrong++; G.cool=Date.now()+8000; G.coolShown=true; beep('bad');
-    $('#pmsg').innerHTML=`<div class="bad big">✘ Қате! Дұрыс жауап: ${esc(P.q.a)}</div><div class="small">8 секунд күтесіз.</div>`;
-    saveMe(); setTimeout(closeProblem,2600);
+function goalText(P){
+  const g=P.goal;
+  return g.kind==='coins' ? `Сыйлық: +${REWARD[P.tier]} 💰 (дұрыс жауап бергендер санына қарай бөлінеді)`
+    : g.kind==='b' ? `Сыйлық: ${BUILD[g.key].ic} ${BUILD[g.key].n} тегін салынады (кемінде жартысы дұрыс жауап берсе)`
+    : g.kind==='keep' ? `Сыйлық: 🏰 қамал келесі деңгейге (кемінде жартысы дұрыс жауап берсе)`
+    : `Сыйлық: ${UNITS[g.key].ic} +${UNITS[g.key].give} ${UNITS[g.key].n} (кемінде жартысы дұрыс жауап берсе)`;
+}
+function answerTeam(idx){
+  const P=activeProb(G.my); if(!P) return;
+  const me=G.members[G.my][G.uid]; if(me&&me.ans&&me.ans.id===P.id) return;
+  if(G.ans[P.id]!=null) return;
+  G.ans[P.id]=idx; myNodeSet({ans:{id:P.id,i:idx}}); beep('build'); syncProb(true);
+}
+/* Капитанның телефоны нәтижені есептейді */
+function checkFinalize(){
+  if(!isCap()||!G.me) return;
+  const P=G.tprobs[G.my]; if(!P||P.closed||G.finalizing===P.id) return;
+  const L=memList(G.my);
+  const answered=L.filter(m=>m.ans&&m.ans.id===P.id);
+  const timeUp=now()-P.at>PROB_SEC*1000;
+  if(answered.length<L.length && !timeUp) return;
+  G.finalizing=P.id;
+  const correct=answered.filter(m=>P.q.opts[m.ans.i]===P.q.a).length, total=Math.max(1,L.length);
+  let msg;
+  if(G.state.phase!=='build'||!G.me.alive){ msg='Құрылыс уақыты бітті — сыйлық жоқ'; }
+  else if(P.goal.kind==='coins'){ const r=Math.round(REWARD[P.tier]*correct/total); G.me.coins+=r; msg=`+${r} 💰`; if(r) beep('coin'); }
+  else if(correct>0 && correct*2>=total){
+    const key=P.goal.key||null, err=checkBuy(P.goal.kind,key);
+    if(err){ G.me.coins+=REWARD[P.tier]; msg=`${err} — орнына +${REWARD[P.tier]} 💰`; }
+    else { applyBuy(P.goal.kind,key,'problem');
+      msg = P.goal.kind==='b' ? `✔ ${BUILD[key].ic} ${BUILD[key].n} салынды!` : P.goal.kind==='keep' ? `✔ 🏰 Қамал ${G.me.keep}-деңгейге көтерілді!` : `✔ ${UNITS[key].ic} +${UNITS[key].give} ${UNITS[key].n}`; }
+  } else msg='✘ Жартысынан азы дұрыс жауап берді — сыйлық жоқ';
+  G.me.solved+=correct; G.me.wrong+=L.length-correct;
+  saveMe();
+  const who={}; L.forEach(m=>{ who[m.uid] = (!m.ans||m.ans.id!==P.id) ? 3 : (P.q.opts[m.ans.i]===P.q.a ? 1 : 2); });
+  G.db.doc('tprob/t'+G.my).set({...P,closed:true,res:{correct,total:L.length,msg,who}}).catch(dbErr);
+  renderCap();
+}
+/* Есеп терезесі — команданың әр мүшесінде */
+function syncProb(force){
+  if(G.role!=='cap'||G.my==null) return;
+  if(G.state&&G.state.live) return;
+  const P=G.tprobs[G.my];
+  if(!P){ if(G.pk){ $('#modal').innerHTML=''; } G.pk=null; return; }
+  const L=memList(G.my), me=G.members[G.my][G.uid]||{};
+  const myAns = (me.ans&&me.ans.id===P.id) ? me.ans.i : (G.ans[P.id]!=null ? G.ans[P.id] : null);
+  const nAns=L.filter(m=>m.ans&&m.ans.id===P.id).length;
+  if(P.closed){
+    const key='R'+P.id;
+    if(G.pk===key && !force) return;
+    if(G.seenRes===P.id && !force) return;
+    if(G.seenRes!==P.id && now()-P.at>PROB_SEC*1000+20000){ G.seenRes=P.id; return; }
+    G.pk=key; G.seenRes=P.id;
+    const R=P.res||{who:{},correct:0,total:0,msg:''}, good=R.correct>0&&R.correct*2>=R.total;
+    $('#modal').innerHTML=`<div class="overlay"><div class="box prob">
+      <div class="row"><span class="tag ${P.q.c}">${esc(P.q.cn)}</span><span class="tag t${P.tier}">${TIER_N[P.tier]}</span></div>
+      <div class="qt">${esc(P.q.q)}</div>
+      <div class="ans">Дұрыс жауап: ${esc(P.q.a)}</div>
+      <div class="big ${good?'good':'bad'}" style="margin:10px 0">${R.correct}/${R.total} дұрыс · ${esc(R.msg)}</div>
+      <div class="mlist">${L.map(m=>{const w=(R.who||{})[m.uid];return `<div>${w===1?'✔':w===2?'✘':'—'} ${esc(m.name)}</div>`;}).join('')}</div>
+      <div class="row mt"><button class="btn sm dark" data-act="mclose">Жабу</button></div></div></div>`;
+    beep(good?'win':'bad');
+    setTimeout(()=>{ if(G.pk===key){ $('#modal').innerHTML=''; } },6000);
+    return;
   }
+  const key='P'+P.id+'|'+myAns+'|'+nAns+'|'+L.length;
+  if(G.pk===key && !force) return;
+  if(!G.pk||!G.pk.startsWith('P'+P.id)) beep('coin');
+  G.pk=key;
+  $('#modal').innerHTML=`<div class="overlay"><div class="box prob">
+    <div class="row"><span class="tag ${P.q.c}">${esc(P.q.cn)}</span><span class="tag t${P.tier}">${TIER_N[P.tier]}</span><span style="flex:1"></span><span class="pcd cdown"></span></div>
+    <div class="small" style="margin-top:8px">📜 Командаға есеп! Әркім өз телефонынан жауап береді.</div>
+    <div class="qt">${esc(P.q.q)}</div>
+    <div class="small">${goalText(P)}</div>
+    <div class="opts">${P.q.opts.map((o,i)=>`<button class="opt ${myAns===i?'picked':''}" data-act="tans" data-i="${i}" ${myAns!=null?'disabled':''}>${esc(o)}</button>`).join('')}</div>
+    <div class="mt" style="text-align:center">${myAns!=null?'✔ Жауабыңыз қабылданды. ':''}Жауап бергендер: <b class="gold">${nAns}/${L.length}</b></div></div></div>`;
 }
-function closeProblem(){ G.prob=null; $('#modal').innerHTML=''; renderCap(); }
 
 /* ================= РЕНДЕР ================= */
 function render(){
-  if(G.role==='admin') renderAdmin(); else if(G.role==='cap'){ syncLive(); if(capKey()!==G.ck || !$('.wrapC,.box.center')) renderCap(); }
+  if(G.role==='admin') renderAdmin(); else if(G.role==='cap'){ syncLive(); syncProb(); if(capKey()!==G.ck || !$('.wrapC,.box.center')) renderCap(); }
   renderDemoBar();
 }
 function islandInto(el,team,opt){
@@ -900,7 +1095,7 @@ function renderAdmin(){
   const aliveN=G.teams.filter(t=>t.alive).length;
   let ctrl='';
   const durSel=(def)=>`<select id="dur" class="sel">${[1,2,3,4,5,6,8].map(m=>`<option value="${m}" ${m===def?'selected':''}>${m} мин</option>`).join('')}</select>`;
-  if(ph==='lobby') ctrl=`<span class="small">Капитандар: ${G.teams.filter(t=>t.captain).length}/8 қосылды</span> ${durSel(5)}
+  if(ph==='lobby') ctrl=`<span class="small">Ойыншылар: ${G.members.reduce((s,m)=>s+Object.keys(m||{}).length,0)} · патшалық: ${G.teams.filter(t=>memList(t.i).length).length}/8</span> ${durSel(5)}
     <button class="btn green" data-act="start">▶ Ойынды бастау (құрылыс)</button>`;
   if(ph==='build') ctrl=`<button class="btn red" data-act="endbuild">⚔ Құрылысты тоқтатып, шайқасқа өту</button>`;
   if(ph==='battle'){ const all=S.matches.every(m=>m.done);
@@ -918,8 +1113,9 @@ function renderAdmin(){
   const card=t=>`<div class="card ${t.alive?'':'dead'} ${t.out?'out':''}" data-act="detail" data-i="${t.i}">
       <div class="cisl" id="ci${t.i}"></div>
       <div class="cname">${dot(t)}${esc(t.name)}</div>
-      <div class="cinfo">${t.out?'қатыспайды':!t.captain?'<span class="bad">капитан жоқ</span>':t.alive?`💰 ${t.coins} · ${stat(t)}`:'☠ құлады'}</div>
-      ${t.captain?`<button class="btn sm dark kick" title="Капитанды босату" data-act="kick" data-i="${t.i}">✕</button>`:''}
+      <div class="cinfo">${t.out?'қатыспайды':!memList(t.i).length?'<span class="bad">ойыншы жоқ</span>':`👥 ${memList(t.i).length}/${MAXM} · 👑 ${esc(capName(t.i)||'—')}`}</div>
+      ${!t.out&&t.alive&&memList(t.i).length?`<div class="cinfo">💰 ${t.coins} · ${stat(t)}${activeProb(t.i)?' · 📜':''}</div>`:!t.out&&!t.alive?'<div class="cinfo">☠ құлады</div>':''}
+      ${t.captain?`<button class="btn sm dark kick" title="Капитанды босату (қайта сайлау)" data-act="kick" data-i="${t.i}">✕</button>`:''}
     </div>`;
   if(!$('#ahead')){
     G.ak={};
@@ -930,21 +1126,21 @@ function renderAdmin(){
   // тек өзгерген бөліктерді қайта салу — батырма басуы жоғалмас үшін
   const part=(id,key,html,after)=>{ const k=JSON.stringify(key); if(G.ak[id]===k) return; G.ak[id]=k;
     const el=document.getElementById(id); if(!el) return; const dv=$('#dur')?.value; el.innerHTML=html; if(dv&&id==='ahead'&&$('#dur')) $('#dur').value=dv; after&&after(); };
-  part('ahead',[ph,S.round,G.teams.filter(t=>t.captain).length,aliveN,S.matches.map(m=>m.done)],`<div class="top">
+  part('ahead',[ph,S.round,G.members.map(m=>Object.keys(m||{}).length),aliveN,S.matches.map(m=>m.done)],`<div class="top">
       <div class="logo">⚔ Сегіз Патшалық<small>Админ · үлкен карта</small></div>
       <div class="phase">${S.round?S.round+'-раунд · ':''}${PHASE_N[ph]}</div>
       <div class="tmr" id="tmr">${fmt(remain())}</div>
       <div class="row">${ctrl}</div></div>`);
-  part('ajoin',[ph],ph==='lobby'?`<div class="box joinbox"><div id="qr" class="qr"></div><div><h2>Капитандар, телефонмен кіріңіздер!</h2><div class="joinurl">${esc(capURL())}</div><p class="sub">QR-кодты сканерлеп, патшалығыңызды таңдаңыз. Әр топтан бір капитан.</p></div></div>`:'',
+  part('ajoin',[ph],ph==='lobby'?`<div class="box joinbox"><div id="qr" class="qr"></div><div><h2>Телефонмен кіріңіздер!</h2><div class="joinurl">${esc(capURL())}</div><p class="sub">QR-кодты сканерлеп, атыңызды жазып, патшалығыңызды таңдаңыз. Бір патшалыққа 6 адамға дейін. Сосын ішінен капитан сайлайсыздар.</p></div></div>`:'',
     ()=>{ const q=document.getElementById('qr'); if(q&&window.QRCode){ try{ new QRCode(q,{text:capURL(),width:180,height:180,correctLevel:QRCode.CorrectLevel.M}); }catch(e){} } });
   part('achamp',[ph,S.champ,S.champ!=null&&G.teams[S.champ]],champ,()=>{ if(ph==='end'&&S.champ!=null) islandInto(document.getElementById('champisl'),G.teams[S.champ]); });
-  G.teams.forEach(t=>part('slot'+t.i,t,card(t),()=>islandInto(document.getElementById('ci'+t.i),t)));
+  G.teams.forEach(t=>part('slot'+t.i,[t,memList(t.i).map(m=>[m.name,m.vote]),capOf(t.i),!!activeProb(t.i)],card(t),()=>islandInto(document.getElementById('ci'+t.i),t)));
   part('amatch',[ph,S.round,S.matches,G.teams.map(t=>t.name)],matches);
   part('alog',[ph,S.log],`<div class="box mt"><div class="row"><h2 style="flex:1">Шайқас шежіресі</h2>
         <button class="btn sm dark" data-act="rules">Ереже</button>
         <button class="btn sm red" data-act="reset">Жаңа ойын</button></div>
         <div class="side-list">${(S.log||[]).slice().reverse().map(l=>`<div>${esc(l)}</div>`).join('')||'<div class="small">Әзірге шайқас болған жоқ.</div>'}</div>
-        <p class="small mt">✕ батырмасы — капитанды босату (телефоны ауысса, жаңа телефоннан сол патшалықты қайта таңдайды).</p></div>`);
+        <p class="small mt">✕ — капитанды босату (команда қайта сайлайды). Аралды басып, ойыншылар тізімін көріп, біреуін шығаруға болады.</p></div>`);
 }
 const capURL = () => location.origin+location.pathname;
 const dot = t => `<span class="dot" style="background:${t.color}"></span>`;
@@ -953,7 +1149,8 @@ function showDetail(i){
   $('#modal').innerHTML=`<div class="overlay" data-act="mclose"><div class="box wide">
     <div class="row"><h2 style="flex:1">${dot(t)}${esc(t.name)}</h2><button class="btn sm dark" data-act="mclose">✕</button></div>
     <div id="detisl" class="detisl"></div>
-    <table class="tbl"><tr><th>💰 Монета</th><th>✔ Шешілген</th><th>✘ Қате</th><th>🏰 Қамал</th><th>🛡 Қорғаныс</th></tr>
+    <div class="mlist">${memList(i).map(m=>`<div class="mrow">${m.uid===capOf(i)?'👑':'•'} <b>${esc(m.name)}</b> <span class="small">${votesFor(i,m.uid)} дауыс</span><span style="flex:1"></span><button class="btn sm red" data-act="rmmember" data-t="${i}" data-u="${esc(m.uid)}">шығару</button></div>`).join('')||'<div class="small">Ойыншы жоқ</div>'}</div>
+    <table class="tbl mt"><tr><th>💰 Монета</th><th>✔ Шешілген</th><th>✘ Қате</th><th>🏰 Қамал</th><th>🛡 Қорғаныс</th></tr>
     <tr><td>${t.coins}</td><td>${t.solved}</td><td>${t.wrong}</td><td>${t.keep}-деңгей</td><td>${defRaw(t)}</td></tr></table>
     <table class="tbl mt"><tr>${Object.keys(BUILD).map(k=>`<th>${BUILD[k].ic} ${BUILD[k].n}</th>`).join('')}</tr><tr>${Object.keys(BUILD).map(k=>`<td>${cnt(t,k)}</td>`).join('')}</tr></table>
     <table class="tbl mt"><tr>${Object.keys(UNITS).map(k=>`<th>${UNITS[k].ic} ${UNITS[k].n}</th>`).join('')}</tr><tr>${Object.keys(UNITS).map(k=>`<td>${t.u[k]}</td>`).join('')}</tr></table>
@@ -971,7 +1168,7 @@ function syncLive(){
   if(!L){ if(G.liveAt){ G.liveAt=null; if($('#lbf')) setTimeout(()=>{ if(!G.liveAt&&$('#lbf')) $('#modal').innerHTML=''; },2500); } return; }
   if(G.liveAt===L.at) return;
   G.liveAt=L.at;
-  if(G.prob) return;
+  G.pk=null;
   const A={...L.A,u:{a:0,s:0,c:0,k:0,...(L.A.u||{})}}, B={...L.B,u:{a:0,s:0,c:0,k:0,...(L.B.u||{})}};
   const W=L.winA?A:B, mine=G.my!=null&&(G.my===A.i||G.my===B.i);
   const verdict = !mine ? `🏆 Жеңімпаз: ${esc(W.name)}` : (G.my===W.i ? '🏆 СІЗ ЖЕҢДІҢІЗ!' : `☠ Жеңілдіңіз. Жеңімпаз: ${esc(W.name)}`);
@@ -1002,24 +1199,44 @@ function renderCapTop(){
   el.innerHTML=`<div>${dot(G.me)}<b>${esc(G.me.name)}</b></div><div class="coins">💰 ${G.me.coins}</div>
     <div class="phase">${G.state.round?G.state.round+'-раунд · ':''}${PHASE_N[G.state.phase]}</div><div class="tmr">${fmt(remain())}</div>`;
 }
-function capKey(){ return JSON.stringify([G.state,G.my,G.me,G.tab,G.sel,G.noWrite,G.my==null||G.state.phase!=='build'?G.teams.map(t=>[t.name,t.captain,t.alive,t.out]):0]); }
+function capKey(){
+  const strip=m=>Object.fromEntries(Object.entries(m||{}).map(([u,x])=>[u,[x.name,x.vote]]));
+  return JSON.stringify([G.state&&{...G.state,live:null},G.my,G.me,G.tab,G.sel,isCap(),G.my!=null?strip(G.members[G.my]):0,G.my!=null?!!activeProb(G.my):0,
+    G.my==null||G.state.phase!=='build'?G.teams.map(t=>[t.name,t.alive,t.out,memList(t.i).length]):0]);
+}
+function teamPanel(){
+  const i=G.my, L=memList(i), cap=capOf(i), lobby=G.state.phase==='lobby';
+  const locked=G.teams[i].captain && G.members[i][G.teams[i].captain];
+  const canVote = lobby || !locked;
+  const myVote=(G.members[i][G.uid]||{}).vote;
+  return `<div class="box teambox"><div class="row"><h2 style="flex:1">👥 Команда ${L.length}/${MAXM}</h2>
+      ${lobby?`<button class="btn sm dark" data-act="leave">Шығу</button>`:''}</div>
+    ${canVote?`<p class="small">Капитанды сайлаңыз: бір адамға дауыс беріңіз. Ең көп дауыс алған — капитан.${lobby?' Ойын басталғанда капитан бекітіледі.':''}</p>`:''}
+    <div class="mlist">${L.map(m=>`<div class="mrow">${m.uid===cap?'👑':'•'} <b>${esc(m.name)}</b>${m.uid===G.uid?' <span class="small">(сіз)</span>':''}
+      <span style="flex:1"></span>${canVote?`<span class="small">${votesFor(i,m.uid)} дауыс</span>
+      <button class="btn sm ${myVote===m.uid?'green':'dark'}" data-act="vote" data-u="${esc(m.uid)}">${myVote===m.uid?'✔ дауыс':'дауыс беру'}</button>`:''}</div>`).join('')}</div>
+    ${isCap()&&lobby?`<div class="row mt"><input id="kname" class="nin" style="flex:1" maxlength="22" value="${esc(G.me.name)}"><button class="btn sm" data-act="rename">Атауды сақтау</button></div>`:''}
+  </div>`;
+}
 function renderCap(){
   const S=G.state; G.ck=capKey();
   if(G.my==null||!G.me){
     const lobby=S.phase==='lobby';
-    const open=G.teams.filter(t=>!t.captain && (lobby || (t.alive && !t.out)));
-    if(S.phase==='end'||(!lobby&&!open.length)){ $('#app').innerHTML=`<div class="box center"><h2>⚔ Сегіз Патшалық</h2><p class="sub">${S.phase==='end'?'Ойын бітті.':'Ойын жүріп жатыр, бос патшалық жоқ.'} Үлкен экраннан бақылаңыз.</p></div>`; return; }
+    const ok=t=>(lobby||(t.alive&&!t.out)) && memList(t.i).length<MAXM;
+    if(S.phase==='end'){ $('#app').innerHTML=`<div class="box center"><h2>⚔ Сегіз Патшалық</h2><p class="sub">Ойын бітті. Үлкен экраннан бақылаңыз.</p></div>`; return; }
+    const prev=$('#pname')?.value;
     $('#app').innerHTML=`<div class="box center"><h2>⚔ Сегіз Патшалық</h2>
-      <p class="sub">${lobby?'Сіз — команда капитанысыз. Патшалығыңыздың атын жазып, бос елді таңдаңыз.':'Ойын жүріп жатыр. Телефоныңыз ауысса, өз патшалығыңызды қайта таңдаңыз (мұғалім алдымен оны босатуы керек).'}</p>
-      ${lobby?'<input id="cname" class="nin" maxlength="22" placeholder="Патшалық атауы (міндетті емес)">':''}
-      <div class="claim">${G.teams.map(t=>{const ok=open.includes(t);return `<button class="ccard" ${ok?'':'disabled'} data-act="claim" data-i="${t.i}">${dot(t)}${esc(t.name)}<br><span class="small">${t.captain?'алынған':ok?'бос':'—'}</span></button>`;}).join('')}</div></div>`;
+      <p class="sub">${lobby?'Атыңызды жазып, патшалық таңдаңыз. Бір патшалыққа 6 адамға дейін кіреді, сосын ішінен капитан сайлайсыздар.':'Ойын жүріп жатыр. Атыңызды жазып, өз командаңызға қосылыңыз.'}</p>
+      <input id="pname" class="nin" maxlength="20" placeholder="Атыңыз (мысалы: Айгерім)" value="${esc(prev!=null?prev:savedName())}">
+      <div class="claim">${G.teams.map(t=>{const n=memList(t.i).length, can=ok(t);return `<button class="ccard" ${can?'':'disabled'} data-act="join" data-i="${t.i}">${dot(t)}${esc(t.name)}<br><span class="small">👥 ${n}/${MAXM}${t.out||(!lobby&&!t.alive)?' · ойында жоқ':''}</span></button>`;}).join('')}</div></div>`;
     return;
   }
-  const T=G.me;
-  if(!T.alive && !T.out && S.phase!=='end'){ /* жеңілді */ }
+  const T=G.me, cap=isCap();
   const act=canAct();
   let banner='';
-  if(S.phase==='lobby') banner=`<div class="banner">⏳ Мұғалім ойынды бастағанша күтіңіз. Аралды қарап шығыңыз!</div>`;
+  if(S.phase==='lobby') banner=`<div class="banner">⏳ Мұғалім ойынды бастағанша капитан сайлаңыздар!</div>`;
+  if(S.phase==='build' && T.alive) banner = cap ? `<div class="banner good">👑 Сіз капитансыз! Құрылыс пен әскерді сіз басқарасыз. Ақша керек болса — командаға есеп жіберіңіз.</div>`
+                                          : `<div class="banner">👑 Капитан: <b>${esc(capName(T.i)||'—')}</b>. Құрылысты капитан жасайды — сіз командалық есептерді шығарасыз!</div>`;
   if(S.phase==='battle'){
     const m=S.matches.find(m=>m.a===T.i||m.b===T.i);
     if(!T.alive) banner=`<div class="banner bad">☠ Патшалығыңыз құлады. Үлкен экраннан бақылаңыз.</div>`;
@@ -1027,48 +1244,47 @@ function renderCap(){
     else if(m.b==null) banner=`<div class="banner good">Бұл раундта жұбыңыз жоқ — келесі раундқа өттіңіз!</div>`;
     else { const O=G.teams[m.a===T.i?m.b:m.a];
       banner = m.done ? (m.winner===T.i?`<div class="banner good">🏆 Сіз ${esc(O.name)} патшалығын жеңдіңіз!</div>`:`<div class="banner bad">☠ ${esc(O.name)} жеңді.</div>`)
-                      : `<div class="banner">⚔ Қарсыласыңыз: ${dot(O)}<b>${esc(O.name)}</b>. Шайқасты үлкен экраннан көріңіз!</div>`; }
+                      : `<div class="banner">⚔ Қарсыласыңыз: ${dot(O)}<b>${esc(O.name)}</b>. Шайқас басталғанда осы жерде көресіз!</div>`; }
   }
   if(S.phase==='build' && !T.alive) banner=`<div class="banner bad">☠ Патшалығыңыз құлады.</div>`;
   if(S.phase==='end') banner = S.champ===T.i?`<div class="banner good">👑 ЖЕҢІС! Сіздің патшалығыңыз чемпион!</div>`:`<div class="banner">Ойын бітті. Жеңімпаз: ${S.champ!=null?esc(G.teams[S.champ].name):'—'}</div>`;
-  if(G.noWrite) banner+=`<div class="banner bad">Жазу құқығы жоқ — мұғалімнен Editor/Contributor рұқсатын сұраңыз.</div>`;
-  const cool=Date.now()<G.cool;
+  const busy=!!activeProb(T.i);
   const card=(kind,key,o,count,max,extra)=>{
-    const c=costOf(kind,key);
-    const err=checkBuy(kind,key);
+    const c=costOf(kind,key), err=checkBuy(kind,key);
     return `<div class="bc ${err?'off':''}"><div class="bh"><span class="bic">${o.ic}</span><div><b>${o.n}</b><div class="small">${o.desc}</div></div><span class="cntb">${count}${max?'/'+max:''}</span></div>
-      ${err?`<div class="small bad">${err}</div>`:`<div class="row">
+      ${!cap?'':err?`<div class="small bad">${err}</div>`:`<div class="row">
         <button class="btn sm" data-act="bc" data-k="${kind}" data-key="${key}" ${!act||T.coins<c?'disabled':''}>💰 ${c}</button>
-        <button class="btn sm blue" data-act="bp" data-k="${kind}" data-key="${key}" ${!act||cool?'disabled':''}>📜 ${TIER_N[tierOf(kind,key)]} есеп${extra||''}</button></div>`}</div>`;
+        <button class="btn sm blue" data-act="bp" data-k="${kind}" data-key="${key}" ${!act||busy?'disabled':''}>📜 командаға ${TIER_N[tierOf(kind,key)]} есеп${extra||''}</button></div>`}</div>`;
   };
   let menu='';
   if(G.tab==='build'){
-    menu=`<p class="small">Аралдан бос жерді басып таңдаңыз — құрылыс сол жерге салынады. Таңдамасаңыз, өзі орналастырады.${G.sel?' <b class="gold">Таңдалды ✔</b> <button class="btn sm dark" data-act="unsel">болдырмау</button>':''}</p>
-      <div class="cards">${card('keep',null,{n:'Қамалды жақсарту',ic:'🏰',desc:'+15 қорғаныс әр деңгейге'},T.keep+'-деңгей','',)}
+    menu=`${cap?`<p class="small">Аралдан бос жерді басып таңдаңыз — құрылыс сол жерге салынады.${G.sel?' <b class="gold">Таңдалды ✔</b> <button class="btn sm dark" data-act="unsel">болдырмау</button>':''}</p>`:''}
+      <div class="cards">${card('keep',null,{n:'Қамалды жақсарту',ic:'🏰',desc:'+15 қорғаныс әр деңгейге'},T.keep+'-деңгей','')}
       ${Object.keys(BUILD).map(k=>card('b',k,BUILD[k],cnt(T,k),BUILD[k].max)).join('')}</div>`;
-    if(T.keep>=3) menu=menu.replace('💰 undefined','—');
   }
   if(G.tab==='army'){
-    menu=`<p class="small">Әскер орны: ${unitTotal(T)}/${unitCap(T)}. Монетаға 1 жауынгер, есеп шығарсаң — ${'2'} жауынгер (катапульта 1). Садақшы → найзашыны, найзашы → атты әскерді, атты әскер → садақшыны жеңеді.</p>
+    menu=`<p class="small">Әскер орны: ${unitTotal(T)}/${unitCap(T)}. Монетаға 1 жауынгер, командалық есеппен — 2 жауынгер (катапульта 1). Садақшы → найзашыны, найзашы → атты әскерді, атты әскер → садақшыны жеңеді.</p>
       <div class="cards">${Object.keys(UNITS).map(k=>card('u',k,UNITS[k],T.u[k],0,` (+${UNITS[k].give})`)).join('')}</div>`;
   }
   if(G.tab==='gold'){
-    menu=`<p class="small">Есеп шығарып монета табыңыз. Қате жауаптан кейін 8 секунд күтесіз.</p>
-      <div class="cards">${[1,2,3].map(t=>`<div class="bc"><div class="bh"><span class="bic">📜</span><div><b>${TIER_N[t][0].toUpperCase()+TIER_N[t].slice(1)} есеп</b><div class="small">интеграл, туынды, теңдеулер жүйесі, аудан</div></div><span class="cntb gold">+${REWARD[t]} 💰</span></div>
-        <button class="btn blue" data-act="pgold" data-t="${t}" ${!act||cool?'disabled':''}>Есеп шығару</button></div>`).join('')}</div>`;
+    menu=`<p class="small">${cap?'Есеп команданың барлық мүшесіне бірдей жіберіледі. Монета дұрыс жауап бергендер санына қарай беріледі: мысалы, 4 адамның 3-еуі дұрыс тапса — сыйлықтың 3/4 бөлігі.':'Капитан есеп жібергенде, ол сіздің телефоныңызда өзі ашылады. 60 секунд ішінде жауап беріңіз!'}</p>
+      <div class="cards">${[1,2,3].map(t=>`<div class="bc"><div class="bh"><span class="bic">📜</span><div><b>${TIER_N[t][0].toUpperCase()+TIER_N[t].slice(1)} есеп</b><div class="small">шек, интеграл, туынды, жиындар, теңдеулер, аудан</div></div><span class="cntb gold">+${REWARD[t]} 💰</span></div>
+        ${cap?`<button class="btn blue" data-act="pgold" data-t="${t}" ${!act||busy?'disabled':''}>Командаға жіберу</button>`:''}</div>`).join('')}</div>`;
   }
   $('#app').innerHTML=`
     <div class="top ctop" id="ctop"></div>
     <div class="wrapC">
       ${banner}
+      ${S.phase==='lobby'||!cap?teamPanel():''}
       <div class="islwrap" id="myisl"></div>
-      <div class="statline">🛡 Қорғаныс ${defRaw(T)} · ⚔ Әскер ${unitTotal(T)}/${unitCap(T)} (🏹${T.u.a} 🔱${T.u.s} 🐎${T.u.c} 🪨${T.u.k}) · ✔ Есеп ${T.solved} <span class="cdn"></span></div>
-      <div class="tabs">
+      <div class="statline">🛡 Қорғаныс ${defRaw(T)} · ⚔ Әскер ${unitTotal(T)}/${unitCap(T)} (🏹${T.u.a} 🔱${T.u.s} 🐎${T.u.c} 🪨${T.u.k}) · ✔ Есеп ${T.solved}${busy?' · <span class="gold">📜 команда есеп шығаруда…</span>':''}</div>
+      ${S.phase==='lobby'?'':`<div class="tabs">
         <button class="tab ${G.tab==='build'?'on':''}" data-act="tab" data-t="build">🏗 Құрылыс</button>
         <button class="tab ${G.tab==='army'?'on':''}" data-act="tab" data-t="army">⚔ Әскер</button>
         <button class="tab ${G.tab==='gold'?'on':''}" data-act="tab" data-t="gold">📜 Есеп → 💰</button>
       </div>
-      <div class="box">${menu}</div>
+      <div class="box">${menu}</div>`}
+      ${S.phase!=='lobby'&&cap?teamPanel():''}
     </div>`;
   renderCapTop();
   const cv=islandInto($('#myisl'),T,{sel:G.sel});
@@ -1097,8 +1313,8 @@ function renderDemoBar(){
   const el=$('#demobar'); if(!G.demo){ el.innerHTML=''; return; }
   el.innerHTML=`<div class="demobar"><b>ДЕМО:</b>
     <button class="btn sm ${G.role==='admin'?'green':'dark'}" data-act="demo-admin">Админ</button>
-    ${NAMES.map((n,i)=>`<button class="btn sm ${G.role==='cap'&&G.demoCap===i?'green':'dark'}" data-act="demo-cap" data-i="${i}">${i+1}</button>`).join('')}
-    <span class="small">(1–8 — капитан ретінде кіру)</span></div>`;
+    ${[...Array(10)].map((_,n)=>`<button class="btn sm ${G.role==='cap'&&G.demoP===n?'green':'dark'}" data-act="demo-p" data-i="${n}">О${n+1}</button>`).join('')}
+    <span class="small">(О1–О10 — әртүрлі ойыншылардың телефоны)</span></div>`;
 }
 
 /* ================= ОҚИҒАЛАР ================= */
@@ -1109,7 +1325,7 @@ document.addEventListener('click',e=>{
   if(a==='rules') return showRules();
   if(a==='demo'){ startDemo(); return; }
   if(a==='demo-admin'){ $('#app').innerHTML=''; G.ck=null; G.role='admin'; G.uid='demo-admin'; render(); return; }
-  if(a==='demo-cap'){ $('#app').innerHTML=''; G.ck=null; G.role='cap'; G.demoCap=+d.i; G.uid='demo-cap-'+d.i; G.my=null; G.me=null; G.sel=null; onData(); return; }
+  if(a==='demo-p'){ $('#app').innerHTML=''; $('#modal').innerHTML=''; G.ck=null; G.pk=null; G.seenRes=null; G.liveAt=null; G.ans={}; G.finalizing=null; G.role='cap'; G.demoP=+d.i; G.uid='demo-p'+d.i; G.my=null; G.me=null; G.sel=null; G.writing=false; G.pending=false; onData(); return; }
   // админ
   if(a==='start') return startGame();
   if(a==='endbuild') return endBuild();
@@ -1118,24 +1334,27 @@ document.addEventListener('click',e=>{
   if(a==='reset') return askReset();
   if(a==='reset-full') return resetGame(true);
   if(a==='reset-keep') return resetGame(false);
-  if(a==='kick'){ e.stopPropagation(); const t=clone(G.teams[+d.i]); t.captain=null; writeTeam(t); return; }
+  if(a==='kick'){ e.stopPropagation(); const t=clone(G.teams[+d.i]); t.captain=null; writeTeam(t); toast('Капитан босатылды — команда қайта сайлайды','good'); return; }
   if(a==='detail') return showDetail(+d.i);
   if(a==='fight') return fight(+d.i);
   if(a==='bconfirm') return confirmBattle();
   // капитан
-  if(a==='claim') return claim(+d.i);
+  if(a==='join') return joinTeam(+d.i);
+  if(a==='leave') return leaveTeam();
+  if(a==='vote') return vote(d.u);
+  if(a==='rename') return renameKingdom();
+  if(a==='tans') return answerTeam(+d.i);
+  if(a==='rmmember'){ G.db.doc('members/t'+d.t+'/'+d.u).delete(); setTimeout(()=>showDetail(+d.t),300); return; }
   if(a==='tab'){ G.tab=d.t; return renderCap(); }
   if(a==='unsel'){ G.sel=null; return renderCap(); }
   if(a==='bc') return buyCoins(d.k,d.key==='null'?null:d.key);
   if(a==='bp') return buyProblem(d.k,d.key==='null'?null:d.key);
-  if(a==='pgold'){ if(!canAct()) return; if(Date.now()<G.cool) return; return openProblem(+d.t,{kind:'coins'}); }
-  if(a==='pans') return answer(+d.i);
-  if(a==='pclose') return closeProblem();
+  if(a==='pgold') return startTeamProb(+d.t,{kind:'coins'});
 });
 
 /* ================= ІСКЕ ҚОСУ ================= */
 function startDemo(){
-  G.demo=true; G.db=MockDB(); G.role='admin'; G.uid='demo-admin'; G.loaded={s:false,t:false};
+  G.demo=true; G.db=FireDB(MemFB()); G.role='admin'; G.uid='demo-admin'; G.loaded={s:false,t:false,m:false,p:false};
   subscribe();
 }
 function uidLocal(){
