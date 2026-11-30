@@ -659,7 +659,7 @@ function FireDB(fb){
 const G={db:null, demo:false, role:null, uid:null, owner:false, state:null, teams:[], loaded:{s:false,t:false},
   my:null, me:null, sel:null, tab:'build', writing:false, pending:false, cool:0, inc:0, noWrite:false,
   battle:null, unsub:[], autoEnding:false, isl:{} };
-const defState=()=>({phase:'lobby',round:0,endsAt:0,dur:5,matches:[],champ:null,log:[]});
+const defState=()=>({phase:'lobby',round:0,endsAt:0,dur:5,matches:[],champ:null,log:[],live:null});
 
 function teamsFromDocs(docs){
   const arr=NAMES.map((_,i)=>freshTeam(i));
@@ -782,6 +782,9 @@ function fight(mi){
   let winA = pa.total>pb.total ? true : pa.total<pb.total ? false : (A.solved!==B.solved ? A.solved>B.solved : Math.random()<.5);
   G.battle={mi,A,B,pa,pb,winA,shown:false};
   renderBattle();
+  // барлық капитанның телефонында да көрсету
+  const slim=T=>({i:T.i,name:T.name,color:T.color,u:T.u});
+  writeState({live:{mi,A:slim(A),B:slim(B),winA,pa,pb,at:now()}});
 }
 async function confirmBattle(){
   const {mi,A,B,pa,pb,winA}=G.battle;
@@ -797,7 +800,7 @@ async function confirmBattle(){
   const ms=clone(G.state.matches); ms[mi]={...ms[mi],done:true,winner:W.i,pa:Math.round(pa.total),pb:Math.round(pb.total)};
   const log=(G.state.log||[]).concat([`${G.state.round}-раунд: ${A.name} ⚔ ${B.name} → ${W.name}`]).slice(-30);
   G.battle=null; $('#modal').innerHTML='';
-  await writeState({matches:ms,log});
+  await writeState({matches:ms,log,live:null});
 }
 
 /* ================= КАПИТАН ӘРЕКЕТТЕРІ ================= */
@@ -882,7 +885,7 @@ function closeProblem(){ G.prob=null; $('#modal').innerHTML=''; renderCap(); }
 
 /* ================= РЕНДЕР ================= */
 function render(){
-  if(G.role==='admin') renderAdmin(); else if(G.role==='cap'){ if(capKey()!==G.ck || !$('.wrapC,.box.center')) renderCap(); }
+  if(G.role==='admin') renderAdmin(); else if(G.role==='cap'){ syncLive(); if(capKey()!==G.ck || !$('.wrapC,.box.center')) renderCap(); }
   renderDemoBar();
 }
 function islandInto(el,team,opt){
@@ -957,6 +960,29 @@ function showDetail(i){
   </div></div>`;
   islandInto(document.getElementById('detisl'),t);
 }
+function battleRows(A,B,pa,pb){
+  const row=(T,p)=>`<div>${dot(T)}<b>${esc(T.name)}</b>: әскер ${(+p.army).toFixed(0)} (🏹${(+p.parts.a).toFixed(0)} 🔱${(+p.parts.s).toFixed(0)} 🐎${(+p.parts.c).toFixed(0)} 🪨${(+p.parts.k).toFixed(0)}) + қорғаныс ${(+p.def).toFixed(0)} ${p.siege?`(${p.raw} − катапульта ${p.siege})`:''} = <b class="gold">${(+p.total).toFixed(0)}</b></div>`;
+  const tie=Math.abs(pa.total-pb.total)<1e-9;
+  return row(A,pa)+row(B,pb)+(tie?'<div class="small">Күштер тең — көбірек есеп шығарған патшалық жеңеді (олар да тең болса, кездейсоқ).</div>':'');
+}
+/* Капитан телефонындағы шайқас көрінісі */
+function syncLive(){
+  const L=G.state&&G.state.live;
+  if(!L){ if(G.liveAt){ G.liveAt=null; if($('#lbf')) setTimeout(()=>{ if(!G.liveAt&&$('#lbf')) $('#modal').innerHTML=''; },2500); } return; }
+  if(G.liveAt===L.at) return;
+  G.liveAt=L.at;
+  if(G.prob) return;
+  const A={...L.A,u:{a:0,s:0,c:0,k:0,...(L.A.u||{})}}, B={...L.B,u:{a:0,s:0,c:0,k:0,...(L.B.u||{})}};
+  const W=L.winA?A:B, mine=G.my!=null&&(G.my===A.i||G.my===B.i);
+  const verdict = !mine ? `🏆 Жеңімпаз: ${esc(W.name)}` : (G.my===W.i ? '🏆 СІЗ ЖЕҢДІҢІЗ!' : `☠ Жеңілдіңіз. Жеңімпаз: ${esc(W.name)}`);
+  $('#modal').innerHTML=`<div class="overlay"><div class="box wide">
+    ${mine?'<div class="banner">⚔ Сіздің шайқасыңыз!</div>':''}
+    <h2>${dot(A)}${esc(A.name)} <span class="gold">vs</span> ${dot(B)}${esc(B.name)}</h2>
+    <canvas id="lbf" class="bf"></canvas>
+    <div id="lres" class="res" style="visibility:hidden"><div class="big">${verdict}</div>${battleRows(A,B,L.pa,L.pb)}
+      <div class="row mt"><button class="btn sm dark" data-act="mclose">Жабу</button></div></div></div></div>`;
+  animateBattle($('#lbf'),A,B,L.winA,()=>{ const r=$('#lres'); if(r) r.style.visibility='visible'; });
+}
 function renderBattle(){
   const b=G.battle; const {A,B,pa,pb,winA}=b; const W=winA?A:B;
   const row=(T,p)=>`<div>${dot(T)}<b>${esc(T.name)}</b>: әскер ${p.army.toFixed(0)} (🏹${p.parts.a.toFixed(0)} 🔱${p.parts.s.toFixed(0)} 🐎${p.parts.c.toFixed(0)} 🪨${p.parts.k.toFixed(0)}) + қорғаныс ${p.def.toFixed(0)} ${p.siege?`(${p.raw} − катапульта ${p.siege})`:''} = <b class="gold">${p.total.toFixed(0)}</b></div>`;
@@ -964,7 +990,7 @@ function renderBattle(){
     <h2>⚔ ${esc(A.name)} vs ${esc(B.name)}</h2>
     <canvas id="bf" class="bf"></canvas>
     <div id="bres" class="res" style="visibility:hidden">
-      <div class="big">🏆 Жеңімпаз: ${esc(W.name)}</div>${row(A,pa)}${row(B,pb)}
+      <div class="big">🏆 Жеңімпаз: ${esc(W.name)}</div>${battleRows(A,B,pa,pb)}
       <div class="small">Жеңімпаз әскерінің бір бөлігін жоғалтады; жеңілген патшалық ойыннан шығады.</div>
       <div class="row mt"><button class="btn green" data-act="bconfirm">Нәтижені бекіту →</button></div></div></div></div>`;
   animateBattle($('#bf'),A,B,winA,()=>{ const r=$('#bres'); if(r) r.style.visibility='visible'; });
