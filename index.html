@@ -1227,7 +1227,7 @@ function renderCap(){
     const prev=$('#pname')?.value;
     $('#app').innerHTML=`<div class="box center"><h2>⚔ Сегіз Патшалық</h2>
       <p class="sub">${lobby?'Атыңызды жазып, патшалық таңдаңыз. Бір патшалыққа 6 адамға дейін кіреді, сосын ішінен капитан сайлайсыздар.':'Ойын жүріп жатыр. Атыңызды жазып, өз командаңызға қосылыңыз.'}</p>
-      <input id="pname" class="nin" maxlength="20" placeholder="Атыңыз (мысалы: Айгерім)" value="${esc(prev!=null?prev:savedName())}">
+      <input id="pname" class="nin" maxlength="20" placeholder="Атыңыз (мысалы: Мади)" value="${esc(prev!=null?prev:savedName())}">
       <div class="claim">${G.teams.map(t=>{const n=memList(t.i).length, can=ok(t);return `<button class="ccard" ${can?'':'disabled'} data-act="join" data-i="${t.i}">${dot(t)}${esc(t.name)}<br><span class="small">👥 ${n}/${MAXM}${t.out||(!lobby&&!t.alive)?' · ойында жоқ':''}</span></button>`;}).join('')}</div></div>`;
     return;
   }
